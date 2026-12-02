@@ -1,0 +1,6 @@
+# Instalar antes torch con CUDA (ver README)
+opencv-python>=4.8
+numpy
+pyyaml
+matplotlib
+imageio-ffmpeg

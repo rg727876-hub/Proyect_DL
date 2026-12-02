@@ -1,0 +1,31 @@
+﻿persona_id;nombre;categoria;deepfake_reportado;fuente_reporte;consultas
+p001;Elmer Huerta;médico y conductor (RPP);sí: rostro y voz;"RPP 2023-10-18; La República 2025-08-23";Elmer Huerta entrevista|Elmer Huerta Consulta RPP|Dr. Elmer Huerta
+p002;Mávila Huertas;periodista y conductora;sí;"RPP 2023-10-18; Ojo 2024-09-06";Mávila Huertas entrevista|Mávila Huertas programa completo|Mávila Huertas conversatorio
+p003;Verónica Linares;conductora de noticias (América TV);sí: rostro y voz;"Women in Journalism 2024-03-17; Perú21";Verónica Linares entrevista|Verónica Linares entrevista completa|Verónica Linares América Noticias
+p004;Sara Abu-Sabbah;conductora (RPP);sí: voz;RPP 2023-10-18;Sara Abu-Sabbah entrevista|Sara Abu-Sabbah RPP|Sara Abu-Sabbah Encendidos
+p005;Mónica Delta;conductora de noticias;sí;Ojo 2024-09-06;Mónica Delta entrevista|Mónica Delta entrevista completa|Mónica Delta conversa
+p006;Magaly Medina;conductora de farándula;sí: rostro y voz;"Trome y Exitosa 2024-05-08; Ojo 2024-09-06";Magaly Medina entrevista|Magaly Medina programa completo|Magaly Medina conversa
+p007;Laura Bozzo;conductora de TV;sí;Ojo 2024-09-06;Laura Bozzo entrevista|Laura Bozzo entrevista completa
+p008;Tilsa Lozano;modelo y conductora;sí;Ojo 2024-09-06;Tilsa Lozano entrevista|Tilsa Lozano entrevista completa
+p009;Tomás Borda;médico;sí: rostro;La República 2025-08-23;Tomás Borda entrevista|Dr. Tomás Borda
+p010;Julio Velarde;presidente del BCRP;sí: rostro y voz;"Perú21; Verificador LR";Julio Velarde entrevista|Julio Velarde conferencia de prensa
+p011;Verónika Mendoza;política;sí: rostro y voz;Infobae 2024-12-05;Verónika Mendoza entrevista|Verónika Mendoza entrevista completa
+p012;Gustavo Adrianzén;político (ex premier);sí;Infobae 2024-12-05;Gustavo Adrianzén entrevista|Gustavo Adrianzén conferencia
+p013;Dina Boluarte;política (ex presidenta);sí;"La República 2025-08-23; Ojo 2024-09-06";Dina Boluarte entrevista|Dina Boluarte mensaje
+p014;Víctor Gobitz;empresario (Antamina);sí: rostro y voz;Perú21;Víctor Gobitz entrevista|Víctor Gobitz conferencia
+p015;Gisela Valcárcel;conductora de TV;no verificado;;Gisela Valcárcel entrevista|Gisela Valcárcel entrevista completa
+p016;Christian Meier;actor y cantante;no verificado;;Christian Meier entrevista|Christian Meier entrevista completa
+p017;Eva Ayllón;cantante;no verificado;;Eva Ayllón entrevista|Eva Ayllón entrevista completa
+p018;Yahaira Plasencia;cantante;no verificado;;Yahaira Plasencia entrevista|Yahaira Plasencia entrevista completa
+p019;Gian Marco;cantante;no verificado;;Gian Marco entrevista|Gian Marco entrevista completa
+p020;Christian Domínguez;cantante;no verificado;;Christian Domínguez entrevista|Christian Domínguez entrevista completa
+p021;Federico Salazar;periodista;no verificado;;Federico Salazar entrevista|Federico Salazar conversa
+p022;Milagros Leiva;periodista;no verificado;;Milagros Leiva entrevista|Milagros Leiva entrevista completa
+p023;Jaime Bayly;periodista y escritor;no verificado;;Jaime Bayly entrevista|Jaime Bayly programa
+p024;Carlos Alcántara;actor;no verificado;;Carlos Alcántara entrevista|Carlos Alcántara Cachín entrevista
+p025;Ethel Pozo;conductora de TV;no verificado;;Ethel Pozo entrevista|Ethel Pozo entrevista completa
+p026;Johanna San Miguel;conductora de TV;no verificado;;Johanna San Miguel entrevista|Johanna San Miguel entrevista completa
+p027;Rodrigo González;conductor de farándula;no verificado;;Rodrigo González Peluchín entrevista|Rodrigo González entrevista completa
+p028;Jorge Benavides;comediante;no verificado;;Jorge Benavides entrevista|JB Jorge Benavides entrevista completa
+p029;Natalie Vértiz;conductora y modelo;no verificado;;Natalie Vértiz entrevista|Natalie Vértiz entrevista completa
+p030;Renzo Schuller;conductor de TV;no verificado;;Renzo Schuller entrevista|Renzo Schuller entrevista completa

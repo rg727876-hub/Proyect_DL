@@ -1,0 +1,70 @@
+# Configuración del kit de entrenamiento (Grupo 7, informes explicativos de deepfakes).
+# Todo el modelo y los falsos son propios del grupo. Rutas relativas a la carpeta "entrenamiento/".
+
+rutas:
+  clips: datos/clips              # salida de 00_exportar_clips.py (alternativa a dataset_v3)
+  referencias: datos/referencias  # ref_1..3.jpg y voz.wav por persona
+  manifiesto: datos/manifiesto.csv
+  falsos: datos/falsos            # salida de 01_generar_falsos.py
+  informes: datos/informes.jsonl  # salida de 02_construir_informes.py
+  caracteristicas: datos/caracteristicas  # salida de 03_preparar_entradas.py
+  preentreno: datos/preentreno    # salida de 03b_preentrenar.py
+  modelos_opencv: datos/modelos   # YuNet y SFace (.onnx): solo para detectar y recortar el rostro
+  salida_entrenamiento: salidas
+
+ventana:
+  segundos: 2.0
+  imagenes: 16
+  sr: 16000
+
+# ---------- 01: falsos propios ----------
+falsos:
+  semilla: 42
+  # Proporción de clips reales que reciben cada variante
+  variantes:
+    rostro_pegado: 0.5         # rostro de otra persona del mismo split (alineación + color + Poisson)
+    voz_sustituida: 0.5        # audio de un clip real de otra persona del mismo split
+    audio_desfasado: 0.3       # el mismo audio desplazado 0,4–1,0 s
+    suplantacion_propia: 0.5   # rostro pegado + audio de otra grabación de esa misma persona
+  # Recodificación final común para reales y falsos (evita que el modelo aprenda el códec)
+  recodificacion:
+    crf: 23
+    fps: 25
+
+# ---------- 02: informes ----------
+informes:
+  redacciones_por_muestra: 3   # variantes de redacción por ejemplo (solo train)
+
+# ---------- 03b: preentrenamiento propio (tareas auxiliares con clips reales) ----------
+preentreno:
+  epocas: 10
+  lote: 16
+  lr: 1.0e-3
+
+# ---------- 04: modelo y entrenamiento ----------
+modelo:
+  dim: 256
+  tam_rostro: 96
+  capas_temporales: 2
+  cabezas: 4
+  dropout: 0.1
+  peso_auxiliar: 0.2
+  max_tokens_informe: 160
+  decodificador:
+    capas: 3
+    cabezas: 4
+    dropout: 0.1
+
+entrenamiento:
+  epocas: 30
+  lote: 16
+  acumulacion: 1
+  lr: 5.0e-4
+  factor_lr_ajuste: 0.1  # en ajuste fino, las CNN preentrenadas usan lr × 0,1
+  peso_decay: 0.01
+  paciencia: 4           # early stopping sobre la pérdida de validación
+  semilla: 42
+  trabajadores: 4
+
+evaluacion:
+  max_nuevos_tokens: 160

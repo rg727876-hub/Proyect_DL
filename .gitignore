@@ -1,0 +1,33 @@
+# Datos y material audiovisual: no van al repositorio (el dataset está en Drive)
+data/
+datos/
+salidas/
+respaldos/
+backups/
+*.mp4
+*.mkv
+*.webm
+*.wav
+*.m4a
+*.mp3
+*.jpg
+*.jpeg
+*.zip
+*.pt
+*.pth
+*.onnx
+*.npz
+*.log
+logs/
+
+# Entorno de Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
