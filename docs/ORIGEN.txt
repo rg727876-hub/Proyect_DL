@@ -1,0 +1,6 @@
+Repositorio completo descargado: https://github.com/rg727876-hub/Proyect_DL.git
+Commit remoto comprobado: 86910793c9fbe2d14789d032a6b8aa65b5f53273
+Fecha local: 06/12/2026 (America/Lima).
+Se conservaron todos los archivos versionados del repositorio y se aplicaron las correcciones locales de revisión y entrenamiento.
+Los documentos Word del repositorio se conservan sin editar y pueden describir una fase anterior.
+La ampliación de 75 personas sigue pendiente de validación de identidades y etiquetas.

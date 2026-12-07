@@ -1,52 +1,36 @@
-# Recopilación del dataset local
+# Preparación y revisión de datos
 
-Pipeline para construir el dataset de figuras públicas peruanas (sección 2 del informe).
+Esta carpeta conserva los scripts del repositorio de origen y las herramientas locales de revisión. Los datos candidatos están separados del directorio de entrenamiento activo.
 
-```
-personas.csv ──► scraper.py ──► data/raw/<persona>/<video>.mp4 + data/metadatos.csv
-fuentes_deepfakes.csv ──► scraper.py --deepfakes ──► data/deepfakes_wild/...
-scraper.py --max-por-persona 3 ──► muestra de N videos por persona
-referencias.py ──► data/referencias/<persona>/ref_1..3.jpg + voz.wav, data/videos_referencia.csv
-filtrar.py ──► data/ventanas.csv + data/resumen_limpieza.json (+ ventanas_diagnostico.csv)
-particion.py ──► data/particion.csv (train/val/test por identidad, estratificada por deepfake_reportado)
-              └─► data/ventanas_balanceadas.csv (tope de ventanas por persona en train)
-eda.py ──► data/eda/resumen.json + gráficos PNG (después de particion.py)
-```
+## Estado
 
-## Uso
+75 personas y 3.868 clips candidatos. Los archivos pasan lectura y audio y los encuadres señalados están corregidos. Persisten 34 referencias con alertas, etiquetas pendientes y un déficit mínimo de 53 candidatos para ocho personas de evaluación. La calidad técnica no confirma identidad ni autenticidad.
 
-```bash
-pip install -r requirements.txt          # ffmpeg viene en imageio-ffmpeg (no hace falta instalarlo)
-pip install silero-vad --no-deps         # solo se usa su modelo ONNX (sin torch)
-# Modelos de rostro (opencv_zoo) en data/modelos/:
-#   face_detection_yunet_2023mar.onnx, face_recognition_sface_2021dec.onnx
-# 1. Llenar personas.csv (nombre y consultas separadas por "|")
-python scraper.py --por-consulta 5 --solo-metadatos   # ver qué encontraría, sin descargar
-python scraper.py --por-consulta 5                    # descargar (máx. 720p)
-python scraper.py --max-por-persona 3                 # o solo una muestra (prefiere 2-15 min)
-# 2. Referencias automáticas (o poner 2-3 fotos a mano en data/referencias/<persona_id>/)
-python scraper.py --exigir-nombre --por-consulta 8 --solo-metadatos   # solo títulos con el apellido
-python scraper.py --exigir-nombre --max-por-persona 4 --solo-preferidos # 4 videos de 2-15 min
-python referencias.py --procesos 8                    # video de referencia por persona + hoja_referencias.jpg
-python filtrar.py --procesos 12                       # ventanas válidas de 2 s
-python particion.py --tope 300                        # partición por identidad + ventanas_balanceadas.csv
-python eda.py                                         # cifras y gráficos
-# 3. Deepfakes en circulación: registrarlos a mano en fuentes_deepfakes.csv
-python scraper.py --deepfakes
+## Revisar y exportar
+
+Abre `data/revision_referencias/revisar_referencias.html` y `data/preparacion_75/revision_completa_clips.html`. En el segundo panel están todos los clips. Revisa las grabaciones fuente, documenta la evidencia y exporta ambos CSV y sus copias JSON. Una aceptación de clip exige las cinco comprobaciones individuales y evidencia de procedencia y autenticidad. No se acepta en bloque por el título.
+
+Desde esta carpeta:
+
+```powershell
+& ..\.venv\Scripts\python.exe exportar_dataset75_validado.py --verificar --revision-referencias "C:\ruta\revision_humana_referencias.csv" --revision-clips "C:\ruta\revision_clips.csv"
+& ..\.venv\Scripts\python.exe exportar_dataset75_validado.py --exportar --revision-referencias "C:\ruta\revision_humana_referencias.csv" --revision-clips "C:\ruta\revision_clips.csv"
 ```
 
-`filtrar.py` imprime al final cuántas ventanas se descartaron por cada motivo
-(poca habla, varios rostros, otra identidad...). Esa tabla va directo a la
-sección 2.3 del informe.
+Solo se crea `data/dataset75_validado` cuando pasan los controles de revisiones, versiones, lectura, cobertura y separación de fuentes. Se exige un mínimo operativo de 20 clips aceptados por persona de validación y prueba. Las variantes controladas necesitan su propia revisión antes de entrenar.
 
-## Pendiente
+## Comprobaciones
 
-- Diarización con pyannote para descartar ventanas con dos voces (marcado `TODO` en `filtrar.py`).
-- La generación de falsos controlados ya no está aquí: es el paso `01_generar_falsos.py`
-  de `entrenamiento/`, con código propio del grupo.
+```powershell
+& ..\.venv\Scripts\python.exe auditar_etiquetas_75.py
+& ..\.venv\Scripts\python.exe verificar_preparacion_75.py
+& ..\.venv\Scripts\python.exe verificar_revision_datos.py
+```
 
-## Ética
+`verificar_revision_datos.py` usa fixtures temporales, sin aprobar personas reales. Los hashes detectan duplicados exactos; no detectan todas las republicaciones recodificadas.
 
-Solo figuras públicas y uso académico. Los falsos generados por el grupo no se
-publican ni se suben a ninguna plataforma. Se guarda la URL y la fecha de acceso
-de cada video para poder retirar material si se solicita.
+## Material conservado
+
+Se copiaron clips candidatos, tres fotos y una voz por persona, contextos de revisión, modelos de recorte y metadatos. Las entrevistas completas y sus respaldos permanecen en la carpeta anterior. Los scripts de descarga del repositorio se conservan para ampliar fuentes; las rutas `data/raw/` de los metadatos describen archivos que no se copiaron a esta versión.
+
+Los archivos Word de `docs/` proceden del repositorio y no se han actualizado al estado de la ampliación. El estado actual está en el README principal y en los controles de datos.

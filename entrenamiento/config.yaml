@@ -38,7 +38,7 @@ informes:
 # ---------- 03b: preentrenamiento propio (tareas auxiliares con clips reales) ----------
 preentreno:
   epocas: 10
-  lote: 16
+  lote: 4
   lr: 1.0e-3
 
 # ---------- 04: modelo y entrenamiento ----------
@@ -57,14 +57,14 @@ modelo:
 
 entrenamiento:
   epocas: 30
-  lote: 16
+  lote: 4
   acumulacion: 1
   lr: 5.0e-4
   factor_lr_ajuste: 0.1  # en ajuste fino, las CNN preentrenadas usan lr × 0,1
   peso_decay: 0.01
   paciencia: 4           # early stopping sobre la pérdida de validación
   semilla: 42
-  trabajadores: 4
+  trabajadores: 2
 
 evaluacion:
   max_nuevos_tokens: 160

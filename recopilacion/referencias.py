@@ -35,6 +35,7 @@ import argparse
 import csv
 import shutil
 import sys
+import tempfile
 import wave
 from multiprocessing import Pool
 from pathlib import Path
@@ -109,7 +110,7 @@ def centroide(muestras, idxs):
     return c / np.linalg.norm(c)
 
 
-def evaluar_candidato(vid: str, por_video: dict[str, list[dict]], min_grupo: int):
+def evaluar_candidato(vid: str, por_video: dict[str, list[dict]], min_grupo: int, anchor=None):
     """Mejor grupo del video vid según su presencia en los demás videos de la persona."""
     muestras = por_video[vid]
     mejor = None
@@ -117,6 +118,8 @@ def evaluar_candidato(vid: str, por_video: dict[str, list[dict]], min_grupo: int
         if len(g) < min_grupo:
             continue
         c = centroide(muestras, g)
+        if anchor is not None and float(np.dot(c,anchor))<.45:
+            continue
         apoyo, sims_otros = 0, []
         for otro, ms in por_video.items():
             if otro == vid or not ms:
@@ -141,7 +144,14 @@ def elegir_imagenes(muestras, grupo, c, k=3) -> list[dict]:
         if len(tramo) == 0:
             continue
         cand = [miembros[i] for i in tramo]
-        elegidas.append(max(cand, key=lambda m: m["area"] * float(np.dot(m["emb"], c))))
+        # Evitar que los extremos de un grupo produzcan tres fotos incompatibles.
+        compatibles = [m for m in cand if all(float(np.dot(m['emb'], e['emb'])) >= UMBRAL for e in elegidas)]
+        if compatibles:
+            elegidas.append(max(compatibles, key=lambda m: m["area"] * float(np.dot(m["emb"], c))))
+    while len(elegidas)<k:
+        restantes=[m for m in miembros if all(abs(m['t']-e['t'])>=1 and float(np.dot(m['emb'],e['emb']))>=UMBRAL for e in elegidas)]
+        if not restantes:break
+        elegidas.append(max(restantes,key=lambda m:(min(abs(m['t']-e['t']) for e in elegidas),m['area']*float(np.dot(m['emb'],c)))))
     return elegidas
 
 
@@ -189,14 +199,22 @@ def elegir_voz(video: Path, wav: Path, vad, muestras, grupo, rostros, c, dur: fl
                 bien = False
                 break
         if bien:
-            cap.release()
             a = int((t - dur / 2) * SR)
-            return audio[a:a + int(dur * SR)], t - dur / 2, ratio
+            fragmento = audio[a:a + int(dur * SR)]
+            # El VAD de la grabación larga puede diferir del de la referencia aislada.
+            with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as temporal:
+                path_local = Path(temporal.name)
+            try:
+                escribir_wav(path_local, fragmento)
+                ratio_local = float(mascara_habla(path_local, vad).mean())
+            finally:
+                path_local.unlink(missing_ok=True)
+            if ratio_local >= .9:
+                cap.release()
+                return fragmento, t - dur / 2, ratio_local
     cap.release()
-    if candidatos:  # sin comprobación visual completa: se usa el mejor tramo y se marca
-        ratio, t = candidatos[0]
-        a = int((t - dur / 2) * SR)
-        return audio[a:a + int(dur * SR)], t - dur / 2, ratio
+    # Un tramo con habla no basta si no superó la comprobación visual.
+    # Se deja incompleto para revisión en vez de guardar un fallback silencioso.
     return None, None, None
 
 
@@ -228,13 +246,18 @@ def _procesar_persona_worker(trabajo):
 def procesar_persona(pid: str, videos: list[dict], args, rostros, vad):
     """Elige el video de referencia de una persona y guarda imágenes y voz. Devuelve (fila_csv, centroide)."""
     print(f"[{pid}] {len(videos)} videos; muestreando cada {args.paso}s ...")
+    anchor=None
+    if getattr(args,'anclar_ref_actual',False):
+        from filtrar import embeddings_referencia
+        anchor=embeddings_referencia(rostros,pid)
+        if anchor is None:raise ValueError('No hay fotos actuales para mantener la consistencia visual del reemplazo')
     por_video = {v["video_id"]: muestrear(RAIZ / v["archivo"], rostros, args.paso, args.area_min,
                                           args.score_min) for v in videos}
     for vid, ms in por_video.items():
         print(f"   {vid}: {len(ms)} imágenes con un rostro grande")
     elegido, notas = None, []
     for orden, v in enumerate(videos, 1):
-        r = evaluar_candidato(v["video_id"], por_video, args.min_grupo)
+        r = evaluar_candidato(v["video_id"], por_video, args.min_grupo,anchor)
         if r and (r["apoyo"] >= 1 or len(videos) == 1):
             elegido = (orden, v, r)
             break
@@ -243,7 +266,7 @@ def procesar_persona(pid: str, videos: list[dict], args, rostros, vad):
     verificar = False
     if elegido is None:  # nada se repite entre videos: usar el primero con grupo, y marcar
         for orden, v in enumerate(videos, 1):
-            r = evaluar_candidato(v["video_id"], por_video, args.min_grupo)
+            r = evaluar_candidato(v["video_id"], por_video, args.min_grupo,anchor)
             if r:
                 elegido, verificar = (orden, v, r), True
                 notas.append("ningún rostro se repite entre videos: identidad NO confirmada")
@@ -261,11 +284,37 @@ def procesar_persona(pid: str, videos: list[dict], args, rostros, vad):
     destino.mkdir(parents=True)
     muestras = por_video[v["video_id"]]
     elegidas = elegir_imagenes(muestras, r["grupo"], r["centroide"])
+    if len(elegidas) < 3:
+        notas.append('menos de tres fotos mutuamente consistentes; requiere revisión')
+        verificar = True
     guardar_imagenes(RAIZ / v["archivo"], elegidas, destino)
     wav = DATA / "audio" / pid / f"{v['video_id']}.wav"
     if not wav.exists():
         extraer_audio(RAIZ / v["archivo"], wav)
     voz, t_voz, ratio = elegir_voz(RAIZ / v["archivo"], wav, vad, muestras, r["grupo"], rostros, r["centroide"])
+    if voz is None:
+        # Probar otra fuente con un grupo visual consistente antes de dejar la voz vacía.
+        # Esto mantiene la separación: fotos y voz se guardan desde la misma fuente.
+        for alt_orden, alt_v in enumerate(videos, 1):
+            if alt_v['video_id']==v['video_id']:
+                continue
+            alt_r=evaluar_candidato(alt_v['video_id'],por_video,args.min_grupo,anchor)
+            if not alt_r or float(np.dot(alt_r['centroide'],r['centroide']))<UMBRAL:
+                continue
+            alt_muestras=por_video[alt_v['video_id']]
+            alt_imagenes=elegir_imagenes(alt_muestras,alt_r['grupo'],alt_r['centroide'])
+            if len(alt_imagenes)<3:
+                continue
+            alt_wav=DATA/'audio'/pid/(alt_v['video_id']+'.wav')
+            if not alt_wav.exists():extraer_audio(RAIZ/alt_v['archivo'],alt_wav)
+            alt_voz,alt_t,alt_ratio=elegir_voz(RAIZ/alt_v['archivo'],alt_wav,vad,alt_muestras,alt_r['grupo'],rostros,alt_r['centroide'])
+            if alt_voz is not None:
+                notas.append('fuente cambiada: la anterior no produjo voz con controles completos')
+                orden,v,r,muestras,elegidas=alt_orden,alt_v,alt_r,alt_muestras,alt_imagenes
+                voz,t_voz,ratio=alt_voz,alt_t,alt_ratio
+                guardar_imagenes(RAIZ/v['archivo'],elegidas,destino)
+                verificar=verificar or alt_r['apoyo']==0
+                break
     if voz is not None:
         escribir_wav(destino / "voz.wav", voz)
     else:
@@ -336,16 +385,19 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--personas", nargs="*")
+    ap.add_argument("--metadatos", type=Path, default=DATA / "metadatos.csv",
+                    help="CSV de grabaciones candidatas; permite revisar un subconjunto sin alterar el original")
     ap.add_argument("--paso", type=float, default=3.0, help="segundos entre imágenes muestreadas")
     ap.add_argument("--area-min", type=float, default=0.04, help="área mínima del rostro para referencia")
     ap.add_argument("--score-min", type=float, default=0.9, help="confianza mínima de YuNet")
     ap.add_argument("--min-grupo", type=int, default=5, help="imágenes mínimas del grupo elegido")
     ap.add_argument("--forzar", action="store_true", help="rehacer aunque ya existan referencias")
+    ap.add_argument('--anclar-ref-actual',action='store_true',help='Exigir consistencia visual con las fotos previas al cambiar de fuente; no confirma identidad')
     ap.add_argument("--procesos", type=int, default=1, help="personas en paralelo")
     ap.add_argument("--solo-hoja", action="store_true", help="solo regenerar data/referencias/hoja_referencias.jpg")
     args = ap.parse_args()
 
-    filas = [f for f in leer_csv(DATA / "metadatos.csv") if f["archivo"] and (RAIZ / f["archivo"]).exists()]
+    filas = [f for f in leer_csv(args.metadatos) if f["archivo"] and (RAIZ / f["archivo"]).exists()]
     personas = sorted({f["persona_id"] for f in filas})
     if args.personas:
         personas = [p for p in personas if p in args.personas]
@@ -363,28 +415,43 @@ def main() -> None:
         pendientes.append((pid, [f for f in filas if f["persona_id"] == pid]))
     centroides = {}
     trabajos = [(pid, videos, args) for pid, videos in pendientes]
-    if args.procesos > 1 and len(trabajos) > 1:
-        with Pool(min(args.procesos, len(trabajos)), initializer=_iniciar_worker) as pool:
-            resultados = pool.map(_procesar_persona_worker, trabajos, chunksize=1)
-    else:
-        _iniciar_worker()
-        resultados = [_procesar_persona_worker(t) for t in trabajos]
-    for (pid, _, _), (fila, c, log) in zip(trabajos, resultados):
+
+    def registrar(trabajo, resultado):
+        pid = trabajo[0]
+        fila, c, log = resultado
         print(log, flush=True)
         previas[pid] = fila
         if c is not None:
             centroides[pid] = c
+        # Guardar progreso por persona para poder reanudar una corrida interrumpida.
+        temporal = ruta_csv.with_suffix('.csv.tmp')
+        with temporal.open('w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=CAMPOS)
+            writer.writeheader()
+            for key in sorted(previas):
+                writer.writerow({field: previas[key].get(field, '') for field in CAMPOS})
+        temporal.replace(ruta_csv)
+
+    if args.procesos > 1 and len(trabajos) > 1:
+        with Pool(min(args.procesos, len(trabajos)), initializer=_iniciar_worker) as pool:
+            for trabajo, resultado in zip(trabajos, pool.imap(_procesar_persona_worker, trabajos, chunksize=1)):
+                registrar(trabajo, resultado)
+    else:
+        _iniciar_worker()
+        for trabajo in trabajos:
+            registrar(trabajo, _procesar_persona_worker(trabajo))
 
     # conflicto entre personas: dos referencias que parecen la misma cara
     # (se comparan TODAS las referencias guardadas, no solo las de esta corrida)
     from filtrar import embeddings_referencia
     rostros = cargar_detector()
     for pid in previas:
-        if pid not in centroides and (DATA / "referencias" / pid).exists():
+        if (DATA / "referencias" / pid).exists():
             e = embeddings_referencia(rostros, pid)
             if e is not None:
                 centroides[pid] = e
-    pids = sorted(centroides)
+    activas={p['persona_id'] for p in leer_csv(RAIZ/'personas.csv')}
+    pids = sorted(p for p in centroides if p in activas)
     for i in range(len(pids)):
         for j in range(i + 1, len(pids)):
             s = float(np.dot(centroides[pids[i]], centroides[pids[j]]))

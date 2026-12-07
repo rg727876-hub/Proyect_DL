@@ -51,6 +51,8 @@ def cortar(trabajo) -> tuple[str, bool, str]:
 
 
 def main() -> None:
+    if (DATA/'preparacion_75/manifiesto_provisional.csv').exists():
+        raise SystemExit('La ampliación de 75 personas se exporta con exportar_dataset75_validado.py y sus revisiones; este exportador heredado no aprueba candidatos como reales.')
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

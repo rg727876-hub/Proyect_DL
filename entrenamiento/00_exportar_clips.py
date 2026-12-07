@@ -50,6 +50,8 @@ def main() -> None:
     cfg = cargar_config()
     rec = Path(args.recopilacion).resolve()
     data = rec / "data"
+    if (data/'preparacion_75/manifiesto_provisional.csv').exists():
+        raise SystemExit('Exporta primero dataset75_validado con las revisiones y usa 00_importar_dataset_v3.py; esta alternativa no activa clips pendientes de la ampliación.')
     destino_clips = ruta(cfg, "clips")
     destino_refs = ruta(cfg, "referencias")
     seg = cfg["ventana"]["segundos"]

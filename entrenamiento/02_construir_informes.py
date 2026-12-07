@@ -56,6 +56,9 @@ FRASES = {
         "Hay desincronía entre los labios y la voz.",
         "Lo que se escucha no corresponde al movimiento de la boca.",
     ],
+    "sync_desconocida": [
+        "La sincronización entre labios y audio no fue verificada de forma independiente.",
+    ],
     "voz_ok": [
         "La voz es natural y coincide con la referencia de {r}.",
         "La voz no muestra signos de síntesis y corresponde a {r}.",
@@ -92,7 +95,7 @@ FRASES = {
         1: ["Conclusión: video con el rostro manipulado y audio auténtico.",
             "Conclusión: manipulación visual; el audio es original."],
         2: ["Conclusión: audio manipulado sobre imagen auténtica.",
-            "Conclusión: la voz fue falsificada; la imagen es original."],
+            "Conclusión: la pista de audio fue modificada; la imagen no fue modificada."],
         3: ["Conclusión: rostro y voz manipulados.",
             "Conclusión: manipulación audiovisual completa."],
     },
@@ -104,6 +107,8 @@ FRASES = {
 
 
 def redactar(meta: dict, nombres: dict, rng: random.Random) -> str:
+    if meta.get('simulado'):
+        raise ValueError('Las copias de --simular no contienen la manipulación indicada y no pueden usarse como objetivos de entrenamiento.')
     rec = nombres.get(meta["persona_reclamada"], meta["persona_reclamada"])
     voz = nombres.get(meta["persona_voz"], meta["persona_voz"])
     f = lambda k: rng.choice(FRASES[k])  # noqa: E731
@@ -113,25 +118,33 @@ def redactar(meta: dict, nombres: dict, rng: random.Random) -> str:
     else:
         if "pegado" in (meta.get("metodo_rostro") or ""):
             partes.append(f("rostro_pegado").format(r=rec))
-        elif "rostro completo" in (meta.get("region_rostro") or ""):
+        elif any(k in (meta.get('metodo_rostro') or '').lower() for k in ['swap','sintét','clon']):
             partes.append(f("rostro_swap").format(r=rec))
+        elif not meta.get('labios_resincronizados'):
+            partes.append('Se registró una modificación del rostro; el método no está especificado.')
         if meta.get("labios_resincronizados"):
             partes.append(f("boca"))
-    metodo_audio = meta.get("metodo_audio") or ""
+    metodo_audio = (meta.get("metodo_audio") or "").lower()
     if meta["audio_manipulado"] and "sustitución" in metodo_audio:
         partes.append(f("voz_sustituida").format(r=rec))
     elif meta["audio_manipulado"] and "otra grabación" in metodo_audio:
         partes.append(f("audio_otra_grabacion").format(r=rec))
     elif meta["audio_manipulado"] and "desfase" in metodo_audio:
         partes.append(f("audio_desfase").format(r=rec))
-    elif meta["audio_manipulado"]:
+    elif meta["audio_manipulado"] and any(k in metodo_audio.lower() for k in ['clon','síntesis','sintét']):
         partes.append(f("voz_clon").format(v=voz))
+    elif meta['audio_manipulado']:
+        partes.append('La pista de audio fue modificada; el método no está especificado.')
     elif meta["persona_voz"] != meta["persona_reclamada"]:
         partes.append(f("voz_otra").format(r=rec))
     else:
         partes.append(f("voz_ok").format(r=rec))
-    desincronizado = meta["audio_manipulado"] and not meta.get("labios_resincronizados")
-    partes.append(f("sync_mal") if desincronizado else f("sync_ok"))
+    verified=meta.get('sincronia_labial_verificada') is True
+    synchrony=meta.get('sincronia_labial')
+    if verified and synchrony in ['sincronizado','desincronizado']:
+        partes.append(f('sync_ok' if synchrony=='sincronizado' else 'sync_mal'))
+    else:
+        partes.append(f('sync_desconocida'))
     partes.append(rng.choice(FRASES["conclusion"][clase_auxiliar(meta)]))
     partes.append(f("cierre"))
     return " ".join(partes)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 import subprocess
 import sys
@@ -37,7 +38,7 @@ def leer_csv(p: Path) -> list[dict]:
     if not lineas:
         return []
     delim = ";" if lineas[0].count(";") > lineas[0].count(",") else ","
-    return list(csv.DictReader(lineas, delimiter=delim))
+    return list(csv.DictReader(io.StringIO(texto), delimiter=delim))
 
 
 def escribir_csv(p: Path, filas: list[dict], campos: list[str] | None = None) -> None:

@@ -150,7 +150,7 @@ def recopilar_reales(args) -> None:
                     "persona_id": p["persona_id"], "video_id": e["id"], "url": url,
                     "titulo": e.get("title", ""), "canal": e.get("channel") or e.get("uploader", ""),
                     "fecha_publicacion": e.get("upload_date", ""), "duracion_s": e.get("duration", ""),
-                    "consulta": consulta, "origen": "real_scraper", "fecha_acceso": hoy,
+                    "consulta": consulta, "origen": "candidato_entrevista_no_verificado", "fecha_acceso": hoy,
                     "archivo": archivo,
                 }])
                 print(f"   + {e['id']}  {e.get('title', '')[:70]}")

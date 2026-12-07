@@ -37,15 +37,10 @@ from torch.utils.data import DataLoader, Dataset
 
 from comun import RAIZ, cargar_config, leer_jsonl, ruta
 from modelo import CODIFICADORES, InformePropio, TokenizadorPropio
+from lotes import CLAVES, PreparadorLote, texto_objetivo
 
-CLAVES = ("rostro_img", "boca", "audio_crudo", "ref_rostro_img", "ref_voz_crudo")
 ESTRATEGIAS = ("desde_cero", "congelado", "ajuste_fino", "sin_referencias", "sin_aumentacion", "solo_clasificador")
 USAN_PREENTRENO = ("congelado", "ajuste_fino", "sin_referencias", "sin_aumentacion", "solo_clasificador")
-
-
-def texto_objetivo(f: dict) -> str:
-    """El vocabulario propio no incluye nombres: el de la persona reclamada pasa a <nombre>."""
-    return f["informe"].replace(f["nombre"], "<nombre>")
 
 
 class Muestras(Dataset):
@@ -70,13 +65,7 @@ class Muestras(Dataset):
 
 
 def preparar_lote(tok: TokenizadorPropio, max_tokens: int):
-    def colate(lote):
-        filas, xs = zip(*lote)
-        x = {k: torch.stack([t[k] for t in xs]) for k in CLAVES}
-        objetivos = [tok(texto_objetivo(f)).input_ids[: max_tokens - 1] + [tok.eos_token_id] for f in filas]
-        clase = torch.tensor([f["clase"] for f in filas])
-        return filas, x, objetivos, clase
-    return colate
+    return PreparadorLote(tok,max_tokens)
 
 
 def a_disp(x: dict, disp: str) -> dict:
@@ -128,6 +117,16 @@ def main() -> None:
     disp = "cuda" if torch.cuda.is_available() else "cpu"
 
     filas = leer_jsonl(ruta(cfg, "informes"))
+    for fila in filas:
+        meta=fila.get('meta',{})
+        if isinstance(meta,str):meta=json.loads(meta)
+        if meta.get('simulado'):raise SystemExit('Hay muestras de --simular. No contienen las manipulaciones indicadas; no se entrenó.')
+    if not any(f['split']=='train' for f in filas):raise SystemExit('Faltan informes de entrenamiento.')
+    feats = ruta(cfg, "caracteristicas")
+    tr = Muestras([f for f in filas if f["split"] == "train"], feats, aumentar=est != "sin_aumentacion")
+    va = Muestras([f for f in filas if f["split"] == "val" and f["redaccion"] == 0], feats)
+    if not len(tr):raise SystemExit('No hay entradas preparadas de entrenamiento; ejecuta el paso 03 con datos validados.')
+    if not len(va):raise SystemExit('No hay entradas de validación; no se puede seleccionar un mejor modelo con una pérdida ficticia de cero.')
     tok = TokenizadorPropio.construir([texto_objetivo(f) for f in filas if f["split"] == "train"])
     red = InformePropio(tok, cm, cfg["ventana"]["imagenes"], usar_referencias=est != "sin_referencias").to(disp)
     if est in USAN_PREENTRENO:
@@ -139,9 +138,6 @@ def main() -> None:
             if not n_.startswith("av.") or n_.startswith(("av.ref_rostro.", "av.ref_voz.")):
                 p_.requires_grad = False
 
-    feats = ruta(cfg, "caracteristicas")
-    tr = Muestras([f for f in filas if f["split"] == "train"], feats, aumentar=est != "sin_aumentacion")
-    va = Muestras([f for f in filas if f["split"] == "val" and f["redaccion"] == 0], feats)
     if args.limite:
         tr.filas = tr.filas[: args.limite]
 

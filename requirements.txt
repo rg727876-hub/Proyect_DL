@@ -1,0 +1,5 @@
+# PyTorch CUDA se instala por separado; el entorno local ya incluye la versión comprobada.
+-r entrenamiento/requirements_gpu.txt
+-r recopilacion/requirements.txt
+ipykernel
+# Silero solo se usa por su modelo ONNX: instalar con --no-deps si se requiere regenerar auditorías.

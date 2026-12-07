@@ -1,11 +1,13 @@
-# Probado en Python 3.14 (Windows) sin compilador ni ffmpeg del sistema
-yt-dlp>=2025.1.1
+# La ampliación local se ejecutó en Python 3.13 (Windows).
+# Versiones utilizadas: data/ampliacion_75/entorno_utilizado.txt
+yt-dlp[default]>=2026.11.23
 pandas>=2.0
 numpy>=1.24
 opencv-python>=4.8        # YuNet + SFace (cv2.FaceDetectorYN / cv2.FaceRecognizerSF)
 onnxruntime>=1.16         # ejecuta Silero VAD en ONNX
 imageio-ffmpeg>=0.5       # trae su propio ffmpeg
 matplotlib>=3.8           # gráficos del EDA
+Pillow>=10               # hoja de referencias
 # silero-vad se instala SIN dependencias (solo se usa su .onnx; evita instalar torch):
 #   pip install silero-vad --no-deps
 # Modelos .onnx de opencv_zoo en data/modelos/ (ver README)

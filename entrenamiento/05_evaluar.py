@@ -1,4 +1,4 @@
-"""Paso 5: genera informes para val/test y mide si dicen la verdad.
+"""Paso 5: contrasta informes de val/test con las etiquetas disponibles.
 
 Métricas (por split y por fuente: A reales, B falsos controlados, C deepfakes en circulación):
   exactitud_factual   afirmaciones verificables del informe que coinciden con las etiquetas
@@ -37,13 +37,13 @@ REGLAS = {
     "rostro_manipulado": [
         (r"rostro no muestra señales|no se observan alteraciones en el rostro|rostro parece auténtico", False),
         (r"reemplazad|intercambio de rostro|rostro completo es sintético|cara que aparece fue generada|"
-         r"boca fue regenerada|labios fueron modificados|boca generada|fue pegado|montaje|superpuesta", True),
+         r"boca fue regenerada|labios fueron modificados|boca generada|fue pegado|montaje|superpuesta|modificación del rostro", True),
     ],
     "audio_manipulado": [
         (r"voz es natural|no muestra signos de síntesis|suena auténtica|voz real|no es sintética", False),
         (r"voz es sintética|voz clonada|síntesis de voz|audio fue reemplazado|se sustituyó la voz|"
          r"voz fue cambiada|desplazado en el tiempo|desfasada respecto|movido en el tiempo|"
-         r"otra grabación", True),
+         r"otra grabación|pista de audio fue modificada", True),
     ],
     "desincronizado": [
         (r"no coincide con el audio|desincron|no corresponde al movimiento", True),
@@ -53,7 +53,7 @@ REGLAS = {
 CONCLUSIONES = [
     (r"conclusión:[^.]*parece auténtico|conclusión:[^.]*no se encontraron", 0),
     (r"conclusión:[^.]*(rostro manipulado y audio auténtico|manipulación visual)", 1),
-    (r"conclusión:[^.]*(audio manipulado|voz fue falsificada)", 2),
+    (r"conclusión:[^.]*(audio manipulado|voz fue falsificada|pista de audio fue modificada)", 2),
     (r"conclusión:[^.]*(rostro y voz manipulados|audiovisual completa)", 3),
 ]
 
@@ -74,10 +74,13 @@ def afirmaciones(texto: str) -> dict:
 
 
 def esperado(meta: dict) -> dict:
-    return {"rostro_manipulado": bool(meta["rostro_manipulado"]),
+    if meta.get('simulado'):raise ValueError('No se evalúa contra etiquetas de copias simuladas')
+    result={"rostro_manipulado": bool(meta["rostro_manipulado"]),
             "audio_manipulado": bool(meta["audio_manipulado"]),
-            "desincronizado": bool(meta["audio_manipulado"]) and not meta.get("labios_resincronizados", False),
             "clase": int(meta["rostro_manipulado"]) + 2 * int(meta["audio_manipulado"])}
+    if meta.get('sincronia_labial_verificada') is True and meta.get('sincronia_labial') in ['sincronizado','desincronizado']:
+        result['desincronizado']=meta['sincronia_labial']=='desincronizado'
+    return result
 
 
 def rouge_l(a: str, b: str) -> float:
@@ -94,10 +97,11 @@ def rouge_l(a: str, b: str) -> float:
 
 
 def resumir(preds: list[dict]) -> dict:
-    bien = mal = hechas = esperadas = conc_ok = conc_n = aux_ok = 0
+    bien = mal = hechas = esperadas = conc_ok = conc_n = aux_ok = sin_respaldo = afirmadas = 0
     rl = []
     for p in preds:
         exp, af = esperado(p["meta"]), p["afirmaciones"]
+        sin_respaldo+=len(set(af)-set(exp));afirmadas+=len(af)
         for k, v in exp.items():
             esperadas += 1
             if k in af:
@@ -111,6 +115,7 @@ def resumir(preds: list[dict]) -> dict:
     n = max(len(preds), 1)
     return {"muestras": len(preds), "exactitud_factual": bien / max(hechas, 1),
             "tasa_alucinacion": mal / max(hechas, 1), "cobertura": hechas / max(esperadas, 1),
+            "afirmaciones_sin_etiqueta_verificable":sin_respaldo,"tasa_sin_respaldo":sin_respaldo/max(afirmadas,1),
             "exactitud_conclusion": conc_ok / max(conc_n, 1), "exactitud_auxiliar": aux_ok / n,
             "rouge_l": sum(rl) / n}
 
@@ -167,9 +172,11 @@ def main() -> None:
     red = red.to(disp).eval()
 
     filas = [f for f in leer_jsonl(ruta(cfg, "informes")) if f["split"] == args.split and f["redaccion"] == 0]
+    for fila in filas:esperado(fila['meta'])
     ds = ent.Muestras(filas, ruta(cfg, "caracteristicas"))
     if args.limite:
         ds.filas = ds.filas[: args.limite]
+    if not len(ds):raise SystemExit('No hay muestras preparadas para evaluar; no se guardan métricas vacías.')
     dl = DataLoader(ds, ce["lote"], collate_fn=ent.preparar_lote(tok, cm["max_tokens_informe"]))
     import random
     inf = import_module("02_construir_informes")
