@@ -8,6 +8,7 @@ from collections import Counter
 from pathlib import Path
 from archivos import read
 from verificar_preparacion_75 import reference_version
+from calidad_referencias import comprobar_registro
 
 ROOT=Path(__file__).resolve().parent;PREP=ROOT/'data/preparacion_75'
 CLIP_CHECKS=['clip_revisado','rostro_coincide','hablante_coincide','fuente_comprobada','autenticidad_comprobada']
@@ -31,7 +32,11 @@ def export(people,manifest,ref_review,clip_review,destination,min_eval,verify_on
     unique(manifest,'clip_id')
     references=unique(read(ref_review),'persona_id');reviews=unique(read(clip_review),'clip_id')
     active={p['persona_id'] for p in people};errors=[]
+    quality_path=ROOT/'data/revision_referencias/calidad_referencias.json'
+    quality=unique(json.loads(quality_path.read_text(encoding='utf-8'))['referencias'],'persona_id') if quality_path.exists() else {}
     for pid in sorted(active):
+        quality_error=comprobar_registro(quality.get(pid),reference_version(pid))
+        if quality_error:errors.append(pid+': '+quality_error)
         row=references.get(pid,{})
         if row.get('estado_revision')!='Referencia aceptada tras revisión' or not all(row.get(k,'').lower()=='true' for k in ['rostro_comprobado','voz_comprobada','fuentes_independientes']):errors.append(pid+': referencia sin aceptación completa')
         elif row.get('version_archivos')!=reference_version(pid):errors.append(pid+': cambió la referencia desde su revisión')

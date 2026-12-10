@@ -1,5 +1,7 @@
 # Configuración del kit de entrenamiento (Grupo 7, informes explicativos de deepfakes).
-# Todo el modelo y los falsos son propios del grupo. Rutas relativas a la carpeta "entrenamiento/".
+# Detector del repositorio y variantes clásicas del paso 01.
+# El flujo neuronal separado usa generadores externos documentados en docs/DATASET_NEURONAL_LOCAL.md.
+# Rutas relativas a la carpeta "entrenamiento/".
 
 rutas:
   clips: datos/clips              # salida de 00_exportar_clips.py (alternativa a dataset_v3)

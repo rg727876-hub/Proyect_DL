@@ -27,8 +27,12 @@ def main():
             stat=path.stat();media.append(dict(clip_id=cid,bytes=stat.st_size,mtime_ns=stat.st_mtime_ns,lectura_ok=True,encuadre_revisar=False))
         exporter.write(prep/'particion_propuesta.csv',plan)
         exporter.write(root/'data/videos_referencia.csv',[dict(video_id='referencia_sintetica')])
+        quality_folder=root/'data/revision_referencias';quality_folder.mkdir()
+        quality_path=quality_folder/'calidad_referencias.json'
+        quality=[dict(persona_id=p['persona_id'],version_archivos='version_sintetica',apta_tecnicamente=True,errores=[],audio=dict(fraccion_habla=1.0)) for p in people]
         (prep/'validacion_medios_resumen.json').write_text(json.dumps(dict(archivos_con_fallo=[],clips_nuevos_con_encuadre_para_revisar=[])))
         def save():
+            quality_path.write_text(json.dumps(dict(referencias=quality)))
             exporter.write(prep/'refs.csv',references);exporter.write(prep/'clips.csv',reviews)
             (prep/'validacion_medios.jsonl').write_text('\n'.join(json.dumps(row) for row in media))
         target=root/'data/paquete_sintetico'
@@ -40,6 +44,10 @@ def main():
                 else:raise AssertionError('Se aceptó un caso inválido: '+name)
                 assert not target.exists();checks.append(name)
             references[0]['estado_revision']='Pendiente';reject('referencia pendiente');references[0]['estado_revision']='Referencia aceptada tras revisión'
+            quality[0]['version_archivos']='obsoleta';reject('auditoría de referencia obsoleta');quality[0]['version_archivos']='version_sintetica'
+            quality[0]['apta_tecnicamente']=False;quality[0]['errores']=['voz ilegible'];reject('referencia aprobada con fallo técnico');quality[0]['apta_tecnicamente']=True;quality[0]['errores']=[]
+            quality[0]['audio']['fraccion_habla']=0.;reject('referencia sin habla pese a aprobación');quality[0]['audio']['fraccion_habla']=1.
+            absent=quality.pop();reject('falta auditoría de una referencia');quality.append(absent)
             for key in exporter.CLIP_CHECKS:
                 reviews[0][key]='False';reject('comprobación incompleta: '+key);reviews[0][key]='True'
             evidence='Evidencia sintética; fuente "de prueba"\nComprobación en otra línea'

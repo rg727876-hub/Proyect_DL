@@ -1,0 +1,49 @@
+{
+  "provisional": true,
+  "dataset": "Peru_75_candidatos",
+  "split": "val",
+  "test_utilizado": false,
+  "muestras": 32,
+  "exactitud_intervenciones": 0.6875,
+  "macro_f1_intervenciones": 0.682539701461792,
+  "clases": [
+    "base_sin_intervencion_anadida",
+    "intercambio_facial_neuronal",
+    "doblaje_neuronal",
+    "intercambio_y_doblaje_neuronales"
+  ],
+  "matriz_confusion": [
+    [
+      5,
+      3,
+      0,
+      0
+    ],
+    [
+      1,
+      7,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      4,
+      4
+    ],
+    [
+      0,
+      0,
+      2,
+      6
+    ]
+  ],
+  "f1_por_clase": [
+    0.7142857313156128,
+    0.7777777910232544,
+    0.5714285969734192,
+    0.6666666865348816
+  ],
+  "seleccion_modelo": "ultimo",
+  "alcance": "Intervenciones neuronales documentadas sobre clips locales provisionales. No valida autenticidad de las bases, identidades, voces clonadas, descripción libre ni generalización a otros generadores."
+}

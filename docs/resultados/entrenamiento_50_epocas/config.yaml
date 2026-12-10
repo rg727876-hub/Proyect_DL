@@ -1,0 +1,68 @@
+rutas:
+  clips: datos/clips
+  referencias: datos/referencias
+  manifiesto: datos/manifiesto.csv
+  falsos: datos/falsos
+  informes: ../recopilacion/data/deepfakes_neuronales/lote_PERU_PROVISIONAL_20261207_202717/informes.jsonl
+  caracteristicas: ../recopilacion/data/deepfakes_neuronales/lote_PERU_PROVISIONAL_20261207_202717/entradas
+  preentreno: datos/preentreno
+  modelos_opencv: datos/modelos
+  salida_entrenamiento: salidas/neuronal_50_epocas
+ventana:
+  segundos: 2.0
+  imagenes: 16
+  sr: 16000
+falsos:
+  semilla: 42
+  variantes:
+    rostro_pegado: 0.5
+    voz_sustituida: 0.5
+    audio_desfasado: 0.3
+    suplantacion_propia: 0.5
+  recodificacion:
+    crf: 23
+    fps: 25
+informes:
+  redacciones_por_muestra: 3
+preentreno:
+  epocas: 10
+  lote: 4
+  lr: 0.001
+modelo:
+  dim: 256
+  tam_rostro: 96
+  capas_temporales: 2
+  cabezas: 4
+  dropout: 0.1
+  peso_auxiliar: 0.2
+  max_tokens_informe: 160
+  decodificador:
+    capas: 3
+    cabezas: 4
+    dropout: 0.1
+entrenamiento:
+  epocas: 50
+  lote: 4
+  acumulacion: 1
+  lr: 0.0005
+  factor_lr_ajuste: 0.1
+  peso_decay: 0.01
+  paciencia: 3
+  semilla: 42
+  trabajadores: 0
+  seleccion: perdida_total
+evaluacion:
+  max_nuevos_tokens: 160
+experimento:
+  dataset: Peru_75_candidatos
+  provisional: true
+  modelos_generadores:
+  - inswapper_128
+  - Piper es_ES-davefx-medium
+  alcance: Intervenciones neuronales sobre bases provisionales. No prueba autenticidad
+    de las fuentes ni generalización a otros generadores. Doblaje genérico, no clonación
+    de las voces locales.
+  epocas_solicitadas: 50
+  parada_anticipada: false
+  comparacion: Mismo lote neuronal peruano de 120 train y 32 val; nueva ejecución
+    desde cero, sin utilizar test.

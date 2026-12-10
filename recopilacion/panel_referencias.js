@@ -30,9 +30,9 @@ function restore(data) {
     ['rostro','voz','fuentes'].forEach(name => s.querySelector(`[name=${name}]`).checked = v[name] === true);
     const validStates = [...s.querySelector('select').options].map(o => o.value);
     s.querySelector('select').value = validStates.includes(v.estado) ? v.estado : 'Pendiente';
-    if (s.querySelector('select').value.startsWith('Referencia aceptada') && (!(v.rostro && v.voz && v.fuentes) || !v.version)) {
+    if (s.querySelector('select').value.startsWith('Referencia aceptada') && (!(v.rostro && v.voz && v.fuentes) || !v.version || s.dataset.tecnica !== '1')) {
       s.querySelector('select').value = 'Pendiente';
-      s.querySelector('input[type=text]').value += '\n[Registro anterior: '+v.estado+'. Completar las tres comprobaciones del panel actualizado.]';
+      s.querySelector('input[type=text]').value += '\n[Registro anterior: '+v.estado+'. Requiere tres comprobaciones y calidad técnica vigente.]';
     }
   });
 }
@@ -51,9 +51,9 @@ restore(previous);
 sections.forEach(s => {
   s.addEventListener('change', () => {
     const checks = [...s.querySelectorAll('input[type=checkbox]')];
-    if (s.querySelector('select').value.startsWith('Referencia aceptada') && !checks.every(c => c.checked)) {
+    if (s.querySelector('select').value.startsWith('Referencia aceptada') && (!checks.every(c => c.checked) || s.dataset.tecnica !== '1')) {
       s.querySelector('select').value = 'Pendiente';
-      message.textContent = 'Antes de aceptar, confirma rostro, voz y separación de fuentes en esa ficha.';
+      message.textContent = 'Antes de aceptar, confirma rostro, voz y separación de fuentes; la referencia también debe pasar la auditoría de calidad actual.';
     } else message.textContent = '';
     persist(); filter();
   });

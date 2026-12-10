@@ -46,6 +46,14 @@ def main():
     insufficient=[dict(persona_id=pid,clips_candidatos=counts[pid],candidatos_tecnicamente_validos=usable[pid],faltan_candidatos=20-usable[pid])
         for pid,split in assignment.items() if split in ['val','test'] and usable[pid]<20]
     pending=[]
+    from calidad_referencias import comprobar_registro
+    quality_path=ROOT/'data/revision_referencias/calidad_referencias.json'
+    quality={r['persona_id']:r for r in json.loads(quality_path.read_text(encoding='utf-8'))['referencias']} if quality_path.exists() else {}
+    quality_errors=[]
+    for pid in sorted(active):
+        reason=comprobar_registro(quality.get(pid),reference_version(pid))
+        if reason:quality_errors.append(dict(persona_id=pid,motivo=reason))
+    if quality_errors:pending.append('Resolver fallos o auditorías de calidad pendientes en '+str(len(quality_errors))+' referencias')
     if len(approved)!=75:pending.append('Validar las referencias de las 75 personas; faltan '+str(75-len(approved)))
     if missing:pending.append('Completar o revisar cobertura de '+str(len(missing))+' personas sin clips provisionales')
     if insufficient:pending.append('Recopilar más candidatos para '+str(len(insufficient))+' personas de evaluación con menos de 20 clips técnicamente utilizables; la aceptación humana puede reducir aún más esa cobertura')
@@ -62,6 +70,7 @@ def main():
     if not manifest or any(r.get('etiqueta_autenticidad')=='pendiente' for r in manifest):pending.append('Validar autenticidad y etiquetas de los clips; las etiquetas heredadas no se aprobaron de nuevo')
     pending.extend(['Preparar y revisar las manipulaciones controladas del protocolo','Construir descripciones supervisadas fieles a las modificaciones documentadas'])
     result=dict(apto_entrenar=not pending,personas_activas=75,referencias_aceptadas_por_revisor=len(approved),revision_sha256=review_hash,
+        referencias_con_bloqueo_tecnico=quality_errors,
         revisiones_invalidas=invalid,clips_provisionales=len(manifest),personas_sin_clips=missing,
         personas_eval_bajo_minimo_candidatos=insufficient,
         clips_candidatos_tecnicamente_utilizables=sum(usable.values()),exclusiones_tecnicas=sorted(excluded),

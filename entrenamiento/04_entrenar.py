@@ -3,6 +3,7 @@
 Estrategias (--estrategia), todas con el mismo modelo propio (modelo.py), los mismos datos y la
 misma semilla; cambia solo lo indicado:
   desde_cero         todos los pesos aleatorios; se entrena toda la red.
+  desde_cero_sin_referencias  pesos aleatorios y referencias desactivadas.
   congelado          CNN de rostro, boca y audio con los pesos del preentrenamiento propio (paso 3b)
                      y CONGELADAS (extracción de características); se entrena el resto.
   ajuste_fino        mismos pesos preentrenados, pero las CNN se siguen entrenando con una tasa
@@ -39,7 +40,7 @@ from comun import RAIZ, cargar_config, leer_jsonl, ruta
 from modelo import CODIFICADORES, InformePropio, TokenizadorPropio
 from lotes import CLAVES, PreparadorLote, texto_objetivo
 
-ESTRATEGIAS = ("desde_cero", "congelado", "ajuste_fino", "sin_referencias", "sin_aumentacion", "solo_clasificador")
+ESTRATEGIAS = ("desde_cero", "desde_cero_sin_referencias", "congelado", "ajuste_fino", "sin_referencias", "sin_aumentacion", "solo_clasificador")
 USAN_PREENTRENO = ("congelado", "ajuste_fino", "sin_referencias", "sin_aumentacion", "solo_clasificador")
 
 
@@ -107,14 +108,19 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--estrategia", default="ajuste_fino", choices=ESTRATEGIAS)
     ap.add_argument("--epocas", type=int)
+    ap.add_argument("--config",type=Path,help="Configuración de un experimento aislado")
+    ap.add_argument("--exigir-cuda",action="store_true")
+    ap.add_argument("--sin-parada-anticipada",action="store_true",help="Completar las épocas solicitadas conservando también el mejor modelo de validación")
     ap.add_argument("--limite", type=int, default=0, help="usar solo N muestras de train (prueba)")
     args = ap.parse_args()
 
-    cfg = cargar_config()
+    cfg = cargar_config(args.config) if args.config else cargar_config()
     ce, cm = cfg["entrenamiento"], cfg["modelo"]
     est = args.estrategia
     random.seed(ce["semilla"]); np.random.seed(ce["semilla"]); torch.manual_seed(ce["semilla"])
     disp = "cuda" if torch.cuda.is_available() else "cpu"
+    if args.exigir_cuda and disp!='cuda':raise SystemExit('CUDA requerida; no se inició un entrenamiento en CPU.')
+    torch.set_num_threads(4)
 
     filas = leer_jsonl(ruta(cfg, "informes"))
     for fila in filas:
@@ -128,7 +134,7 @@ def main() -> None:
     if not len(tr):raise SystemExit('No hay entradas preparadas de entrenamiento; ejecuta el paso 03 con datos validados.')
     if not len(va):raise SystemExit('No hay entradas de validación; no se puede seleccionar un mejor modelo con una pérdida ficticia de cero.')
     tok = TokenizadorPropio.construir([texto_objetivo(f) for f in filas if f["split"] == "train"])
-    red = InformePropio(tok, cm, cfg["ventana"]["imagenes"], usar_referencias=est != "sin_referencias").to(disp)
+    red = InformePropio(tok, cm, cfg["ventana"]["imagenes"], usar_referencias=est not in ("sin_referencias","desde_cero_sin_referencias")).to(disp)
     if est in USAN_PREENTRENO:
         cargar_preentreno(red, ruta(cfg, "preentreno") / "codificadores.pt")
     if est == "congelado":
@@ -175,16 +181,19 @@ def main() -> None:
         "estrategia": est, "parametros_totales": total, "parametros_entrenables": entrenables,
         "congeladas": list(red.congelados), "preentreno_propio": est in USAN_PREENTRENO,
         "lr": lr, "lr_cnn": lr_cnn, "vocabulario": len(tok), "train": len(tr), "val": len(va),
-        "clases_train": conteo.astype(int).tolist(), "pesos_clase": np.round(pesos, 4).tolist()},
+        "clases_train": conteo.astype(int).tolist(), "pesos_clase": np.round(pesos, 4).tolist(),
+        "experimento":cfg.get('experimento',{}),"datos_provisionales":bool(cfg.get('experimento',{}).get('provisional')),
+        "epocas_solicitadas":epocas,"parada_anticipada":not args.sin_parada_anticipada},
         indent=2, ensure_ascii=False), encoding="utf-8")
 
     params = cnn + resto
-    historial, mejor, paciencia = [], float("inf"), 0
+    historial, mejor, paciencia, mejor_epoca = [], float("inf"), 0, 0
     for ep in range(1, epocas + 1):
         t0, acum, n = time.time(), 0.0, 0
         red.train()
         for i, (_, x, o, c) in enumerate(dl_tr):
             perd, _, _, _ = paso(red, x, o, c, disp, cm["peso_auxiliar"], est)
+            if not torch.isfinite(perd):raise RuntimeError('Pérdida no finita; entrenamiento detenido.')
             (perd / ce["acumulacion"]).backward()
             if (i + 1) % ce["acumulacion"] == 0 or i + 1 == len(dl_tr):
                 torch.nn.utils.clip_grad_norm_(params, 1.0)
@@ -192,21 +201,29 @@ def main() -> None:
                 if sched.last_epoch < pasos:
                     sched.step()
             acum, n = acum + perd.item(), n + 1
+            if (i+1)%25==0 or i+1==len(dl_tr):print(f'Época {ep}/{epocas} | lote {i+1}/{len(dl_tr)} | pérdida {acum/n:.4f}',flush=True)
         v_tot, v_tex, v_aux, v_acc = evaluar(red, dl_va, disp, cm["peso_auxiliar"], est) if len(va) else (0, 0, 0, 0)
+        if not np.isfinite([v_tot,v_tex,v_aux,v_acc]).all():raise RuntimeError('Métricas de validación no finitas; entrenamiento detenido.')
         fila = {"epoca": ep, "perdida_train": acum / max(n, 1), "perdida_val": v_tot, "texto_val": v_tex,
                 "aux_val": v_aux, "exactitud_aux_val": v_acc, "segundos": round(time.time() - t0, 1)}
         historial.append(fila)
+        with (salida/'historial.csv').open('w',newline='',encoding='utf-8') as out:
+            writer=csv.DictWriter(out,fieldnames=list(historial[0]));writer.writeheader();writer.writerows(historial)
         print(" | ".join(f"{k}: {v:.4f}" if isinstance(v, float) else f"{k}: {v}" for k, v in fila.items()), flush=True)
-        if v_tex < mejor:
-            mejor, paciencia = v_tex, 0
+        seleccion=v_tot if ce.get('seleccion')=='perdida_total' else v_tex
+        if seleccion < mejor:
+            mejor, paciencia = seleccion, 0
+            mejor_epoca=ep
             torch.save(red.state_dict(), salida / "mejor.pt")
             print(f"   -> mejor modelo guardado (época {ep})")
         else:
             paciencia += 1
-            if paciencia >= ce["paciencia"]:
+            if not args.sin_parada_anticipada and paciencia >= ce["paciencia"]:
                 print("Early stopping.")
                 break
 
+    torch.save(red.state_dict(),salida/'ultimo.pt')
+    (salida/'finalizacion.json').write_text(json.dumps(dict(epocas_completadas=len(historial),epocas_solicitadas=epocas,mejor_epoca=mejor_epoca,criterio_seleccion=ce.get('seleccion','perdida_texto'),mejor_valor=mejor,dispositivo=disp,datos_provisionales=bool(cfg.get('experimento',{}).get('provisional'))),ensure_ascii=False,indent=2),encoding='utf-8')
     with open(salida / "historial.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(historial[0]))
         w.writeheader(); w.writerows(historial)

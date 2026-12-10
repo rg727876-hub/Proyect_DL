@@ -148,12 +148,16 @@ class Audiovisual(nn.Module):
     def forward(self, x: dict):
         r, b, a = self.codificar(x)
         temporal = self.temporal(self.fusion(torch.cat([r, b, a], -1)) + self.posicion)  # [B,16,d]
-        e_ref_r, e_vid_r = self.cnn_rostro(x["ref_rostro_img"]), r.mean(1)
-        e_ref_v, e_vid_v = self.cnn_audio(x["ref_voz_crudo"]).mean(1), a.mean(1)
-        en_r = torch.cat([e_ref_r, e_vid_r, F.cosine_similarity(e_ref_r, e_vid_r, dim=-1)[:, None]], -1)
-        en_v = torch.cat([e_ref_v, e_vid_v, F.cosine_similarity(e_ref_v, e_vid_v, dim=-1)[:, None]], -1)
-        if not self.usar_referencias:  # ablación: sin información de identidad
-            en_r, en_v = torch.zeros_like(en_r), torch.zeros_like(en_v)
+        if self.usar_referencias:
+            e_ref_r, e_vid_r = self.cnn_rostro(x["ref_rostro_img"]), r.mean(1)
+            e_ref_v, e_vid_v = self.cnn_audio(x["ref_voz_crudo"]).mean(1), a.mean(1)
+            en_r = torch.cat([e_ref_r, e_vid_r, F.cosine_similarity(e_ref_r, e_vid_r, dim=-1)[:, None]], -1)
+            en_v = torch.cat([e_ref_v, e_vid_v, F.cosine_similarity(e_ref_v, e_vid_v, dim=-1)[:, None]], -1)
+        else:
+            # No pasar referencias vacías por las CNN: alterarían las estadísticas
+            # de BatchNorm del video/audio aunque sus representaciones se anulen.
+            en_r=r.new_zeros((r.shape[0],2*r.shape[-1]+1))
+            en_v=a.new_zeros((a.shape[0],2*a.shape[-1]+1))
         tokens = torch.cat([temporal, self.ref_rostro(en_r)[:, None], self.ref_voz(en_v)[:, None]], 1)  # [B,18,d]
         return tokens, self.auxiliar(temporal.mean(1))
 

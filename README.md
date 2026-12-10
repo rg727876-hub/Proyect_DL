@@ -26,9 +26,15 @@ El entorno local incluye el PyTorch con CUDA que ya se comprobó en esta PC. La 
 
 Hay 75 personas candidatas y 3.921 clips. Los 21 encuadres señalados están corregidos. Los archivos pasan la comprobación de lectura y audio; esto no certifica identidad, hablante ni autenticidad.
 
-Se añadieron 53 candidatos para completar el mínimo técnico de las ocho personas de evaluación. De los 3.921 candidatos, 3.885 superan los controles técnicos; 36 encuadres heredados quedan excluidos de la exportación. Continúan pendientes 34 referencias con alertas y la revisión de identidades, hablantes y etiquetas. No se ha exportado una base aprobada ni se ha entrenado un detector con estos datos pendientes.
+Se añadieron 53 candidatos para completar el mínimo técnico de las ocho personas de evaluación. De los 3.921 candidatos, 3.885 superan los controles técnicos; 36 encuadres heredados quedan excluidos de la exportación. Continúan pendientes 34 referencias con alertas y la revisión de identidades, hablantes y etiquetas. No se ha exportado una base aprobada. Se entrenaron pilotos experimentales con datos provisionales, cuyos resultados no sustituyen esa revisión.
 
 Para revisar, abre primero **`REVISAR_DATOS.html`** en esta carpeta.
+
+La auditoría de lectura y audio se ejecuta con `python recopilacion/calidad_referencias.py`. Comprueba las tres fotos, el WAV mono a 16 kHz, su duración, volumen, saturación y presencia estimada de habla. El exportador exige que esta auditoría corresponda a los archivos actuales; una aceptación manual no anula un fallo técnico. No se utiliza este control para identificar personas.
+
+La voz candidata de p020 se recortó de nuevo de su fuente registrada entre los segundos 86,5 y 89,5. Se conservaron respaldo, hashes e intervalo; alcanza un 97,8% de habla estimada con el VAD aislado. Esto corrige la calidad técnica, pero no confirma al hablante. `python recopilacion/auditar_documentacion_referencias.py` genera el detalle documental de las 34 fichas con alertas, sin asignar aprobaciones.
+
+`python recopilacion/contrastar_fuentes_referencias.py` consulta los títulos y publicadores disponibles mediante oEmbed público, sin descargar videos ni cambiar las fuentes originales. Guarda un resumen local en `recopilacion/data/revision_referencias/estado_referencias.html`. Esta consulta documenta procedencia; no aprueba identidad, hablante, autenticidad o derechos de uso.
 
 Paneles y estado:
 
@@ -37,6 +43,28 @@ Paneles y estado:
 - Estado actual: `recopilacion/data/preparacion_75/estado_para_entrenar.json`.
 
 ## Flujo de entrenamiento
+
+### Resultado del lote neuronal: 50 épocas
+
+Se completaron 50 épocas en una RTX 5060 con 120 ejemplos de entrenamiento y 32 de validación, derivados de clips del dataset peruano. El último modelo obtuvo **68,75% de exactitud** y **0,683 de macro-F1** sobre las intervenciones añadidas. Se guardaron el modelo de la época 50 y el seleccionado por menor pérdida de validación, correspondiente a la época 30. Las curvas muestran señales de sobreajuste al final.
+
+El [resumen, historial, matrices y configuración de las 50 épocas](docs/resultados/entrenamiento_50_epocas/README.md) se incluyen en Git. Los videos, entradas preparadas y pesos se conservan por separado. Las métricas corresponden a un experimento provisional con intercambio facial y doblaje neuronales; no acreditan detección general de deepfakes ni autenticidad de las bases.
+
+Para la siguiente etapa con tu dataset peruano, consulta [las variantes neuronales locales](docs/DATASET_NEURONAL_LOCAL.md). El generador añade intercambio facial neuronal y doblaje sintético a los clips candidatos, con trazabilidad y sin sustituirlos por FakeAVCeleb. Su estado está en `reports/LOTE_NEURONAL_ACTUAL.json`.
+
+### Piloto experimental con candidatos provisionales
+
+Para comprobar el aprendizaje sin aprobar las etiquetas pendientes:
+
+```powershell
+& .\.venv\Scripts\python.exe -u entrenamiento/piloto_provisional.py --aceptar-datos-provisionales --epocas 3
+```
+
+Este flujo aislado usa un clip por persona de train/val, conserva test sin utilizar y añade cuatro variantes: sin transformación añadida, pixelación visual, audio desplazado medio segundo y ambas operaciones. Entrena la arquitectura actual en CUDA desde cero. Las fuentes y referencias siguen sin verificar. Las métricas miden las operaciones controladas del piloto; no acreditan detección de deepfakes reales ni la calidad de una descripción libre. No activa el dataset aprobado.
+
+Guarda los pesos, curvas, historial y trazabilidad bajo `entrenamiento/salidas/piloto_PROVISIONAL_*`. El estado y la carpeta de la ejecución más reciente están en `reports/PILOTO_PROVISIONAL_ACTUAL.json`. El registro en vivo está en `entrenamiento.log` dentro de esa carpeta. Ejecuta una sola instancia a la vez.
+
+### Entrenamiento con una base revisada
 
 Después de completar las revisiones y exportar `recopilacion/data/dataset75_validado`, desde la terminal de VS Code:
 
@@ -57,7 +85,7 @@ Revisa esas variantes controladas antes de generar el resto. No continúes si la
 & ..\.venv\Scripts\python.exe 04_entrenar.py --estrategia desde_cero --epocas 3 --limite 200
 ```
 
-El primer entrenamiento es un piloto. La configuración permite hasta 30 épocas, con parada anticipada. Las otras estrategias y la evaluación se describen en `entrenamiento/README.md`. La comparación se hace con validación; prueba se reserva para la evaluación final.
+El primer entrenamiento es un piloto. La configuración predeterminada usa un máximo de 30 épocas con parada anticipada. Para otra duración usa `--epocas`; `--sin-parada-anticipada` permite completar las épocas solicitadas. Las otras estrategias y la evaluación se describen en `entrenamiento/README.md`. La comparación se hace con validación; prueba se reserva para la evaluación final.
 
 ## RTX 5060
 
@@ -69,10 +97,10 @@ La arquitectura conservada del repositorio es CNN + Transformer temporal + decod
 
 Se conservaron código necesario, clips candidatos, referencias, contextos de revisión y metadatos. Se omitieron ZIP, entrevistas completas de la recopilación anterior, respaldos, versiones de listas anteriores, cachés del proyecto y modelos entrenados antiguos. Los enlaces a las fuentes siguen en los metadatos; para recortar más material harán falta nuevas descargas o las grabaciones guardadas en la carpeta anterior.
 
-Los datos, el entorno y los pesos están excluidos de Git. Esta reorganización no publica archivos en GitHub ni distribuye material audiovisual.
+Los datos, el entorno y los pesos están excluidos de Git. El repositorio contiene el código y los resúmenes de experimentos; el material audiovisual se comparte por separado.
 
 ## Última validación de datos
 
-El detalle actual está en `reports/VALIDACION_DATOS.txt`. Se comprobaron los encuadres de los 3.093 clips heredados y se aplicaron 36 exclusiones técnicas. El paquete exportado incluye hashes de manifiesto, revisiones, referencias y videos; el importador rechaza archivos modificados. Pasaron 18 pruebas con fixtures sintéticas. Los exportadores heredados no activan candidatos de esta ampliación como reales.
+El detalle actual está en `reports/VALIDACION_DATOS.txt`. Se comprobaron los encuadres de los 3.093 clips heredados y se aplicaron 36 exclusiones técnicas. El paquete exportado incluye hashes de manifiesto, revisiones, referencias y videos; el importador rechaza archivos modificados. Pasaron 22 comprobaciones del exportador e importador, siete pruebas de calidad de referencias y cuatro de reparación vocal con archivos sintéticos. Los exportadores heredados no activan candidatos de esta ampliación como reales.
 
 Las nuevas fuentes descargadas para completar cobertura están en `recopilacion/data/raw/`. Se conservaron fuera del protocolo seis muestras de una fuente sin contexto de entrevista acreditado. El VAD detecta habla estimada, pero no certifica quién habla ni distingue siempre el canto del habla; esto se revisa antes de aceptar una muestra.
