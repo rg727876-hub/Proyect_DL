@@ -19,7 +19,7 @@ identity=aws('sts','get-caller-identity')
 assert identity['Account']=='710249944369','Cuenta distinta de la autorizada.'
 plan=aws('freetier','get-account-plan-state')
 assert plan['accountPlanType']=='FREE' and plan['accountPlanStatus']=='ACTIVE','No se inicia fuera del plan gratuito activo.'
-assert float(plan['accountPlanRemainingCredits']['amount'])>=2,'Créditos insuficientes para la prueba.'
+assert float(plan['accountPlanRemainingCredits']['amount'])>=2,'CrÃ©ditos insuficientes para la prueba.'
 state['plan']=plan;save()
 print('PLAN_VERIFICADO',plan['accountPlanType'],plan['accountPlanStatus'],plan['accountPlanRemainingCredits'],flush=True)
 kind=aws('ec2','describe-instance-types','--instance-types','c7i-flex.large')['InstanceTypes'][0]
@@ -53,7 +53,7 @@ if 'instance_id' not in state:
     disks=[dict(DeviceName=image['RootDeviceName'],Ebs=dict(VolumeSize=16,VolumeType='gp3',Encrypted=True,DeleteOnTermination=True))]
     tags=[dict(ResourceType=t,Tags=[dict(Key='Name',Value=NAME),dict(Key='Proyecto',Value='DeepfakePeru'),dict(Key='Uso',Value='Prueba2Horas')]) for t in ('instance','volume')]
     launched=aws('ec2','run-instances','--image-id',image['ImageId'],'--instance-type','c7i-flex.large','--key-name',state['key_name'],
-        '--min-count','1','--max-count','1','--client-token',NAME,'--network-interfaces',json.dumps(network),
+        '--count','1','--client-token',NAME,'--network-interfaces',json.dumps(network),
         '--block-device-mappings',json.dumps(disks),'--metadata-options','HttpTokens=required,HttpEndpoint=enabled,HttpPutResponseHopLimit=1',
         '--instance-initiated-shutdown-behavior','stop','--user-data','file://'+str(userdata),'--tag-specifications',json.dumps(tags))
     instance=launched['Instances'][0];state['instance_id']=instance['InstanceId'];state['lanzamiento_utc']=instance['LaunchTime'];save()
