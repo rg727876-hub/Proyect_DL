@@ -1,4 +1,4 @@
-# Detección de deepfakes audiovisuales — Grupo 7
+# Deepfake Perú — G7
 
 Proyecto local basado en [rg727876-hub/Proyect_DL](https://github.com/rg727876-hub/Proyect_DL), con las correcciones realizadas durante la revisión. El modelo recibe video, audio y referencias personales para producir un informe en español y una clasificación auxiliar.
 
