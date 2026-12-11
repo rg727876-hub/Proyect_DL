@@ -46,3 +46,17 @@ El programa rechaza evaluaciones que no sean val o que declaren uso de test. Los
 ## Cierre de validación pendiente
 
 Registrar evidencia y responsable de revisión de fuentes y referencias; documentar condiciones de uso; fijar un protocolo con varias semillas sin consultar test; congelar configuración y pesos; ejecutar la prueba final una sola vez. No reutilizar el test para elegir arquitectura, umbral o ejemplos de exhibición. La exposición puede defender un piloto funcional y sus hallazgos, pero no un detector general ya validado.
+
+## Capturas incorporadas al Word
+
+Se añadieron cinco imágenes de fragmentos reales, con archivo, líneas y explicación. La procedencia está en `docs/capturas_codigo/procedencia.json`.
+
+| Captura | Evidencia para la rúbrica |
+|---|---|
+| Preparación de rostro y boca | Arquitectura: formación de entradas y controles. |
+| CNN, fusión y Transformer | Arquitectura: componentes implementados y adaptación. |
+| Bucle de entrenamiento | Herramientas: pérdida, gradientes y optimización con PyTorch. |
+| Selección del checkpoint | Validación: selección por pérdida val y conservación del mejor modelo. |
+| Inferencia y softmax | Herramientas: tipos, dimensiones, ejecución sin gradientes y puntuaciones. |
+
+El criterio ético se desarrolla en el cuadro de riesgos, con medidas comprobadas y revisión humana pendiente; las capturas no sustituyen ese análisis.
