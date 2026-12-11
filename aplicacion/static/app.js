@@ -42,25 +42,27 @@ function mostrar(data){
       const progress=document.createElement('progress');progress.max=1;progress.value=value;progress.setAttribute('aria-label',base.clases[i]+' sin referencias');row.append(header,progress);$('probabilidades-base').append(row);
     });
   }
-  mensaje('Análisis terminado. Revisa la descripción y la distribución de puntuaciones.');
+  mensaje('Análisis terminado.');
   $('resultado').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 async function analizar(path,options){
   document.querySelectorAll('button').forEach(b=>b.disabled=true);$('resultado').hidden=true;
-  mensaje('Procesando la entrada… La primera prueba puede tardar unos segundos.');
+  mensaje('Revisando el fragmento…');
   try{mostrar(await api(path,options));}catch(e){mensaje(e.name==='TimeoutError'?'La solicitud tardó demasiado. Intenta un archivo más pequeño.':e.message,true);}
   finally{document.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
 $('formulario').addEventListener('submit',e=>{e.preventDefault();analizar('/api/analizar',{method:'POST',body:new FormData(e.currentTarget)});});
 document.querySelectorAll('[data-demo]').forEach(b=>b.addEventListener('click',()=>analizar('/api/demo/'+b.dataset.demo,{method:'POST'})));
 $('conectar').addEventListener('click',()=>{token=$('clave').value;$('clave').value='';$('acceso').hidden=true;informacion();});
-$('descargar').addEventListener('click',()=>{if(!ultimo)return;const url=URL.createObjectURL(new Blob([JSON.stringify(ultimo,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='reporte_audiovisual.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('descargar').addEventListener('click',()=>{if(!ultimo)return;const url=URL.createObjectURL(new Blob([JSON.stringify(ultimo,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='deepfake_peru_reporte.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 for(const [id,type,limit] of [['video','video',32],['foto','foto',5],['voz','voz',10]]){
   let previous;
   $(id).addEventListener('change',()=>{
     if(previous)URL.revokeObjectURL(previous);const file=$(id).files[0],view=$('vista-'+type);view.hidden=true;
+    if(id==='video')$('video-vacio').hidden=false;
     if(!file)return;if(file.size>limit*1024*1024){mensaje(`El archivo supera el límite de ${limit} MB.`,true);$(id).value='';return;}
     previous=URL.createObjectURL(file);view.src=previous;view.hidden=false;
+    if(id==='video')$('video-vacio').hidden=true;
   });
 }
 informacion();

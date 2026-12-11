@@ -28,7 +28,7 @@ class WebReal(unittest.TestCase):
         self.assertEqual(self.client.get('/health').json()['estado'], 'listo')
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertIn('Contrasta las señales', response.text)
+        self.assertIn('Deepfake Perú', response.text)
         self.assertIn("frame-ancestors 'none'", response.headers['Content-Security-Policy'])
 
     def test_02_clave_antes_de_procesar_cargas(self):
