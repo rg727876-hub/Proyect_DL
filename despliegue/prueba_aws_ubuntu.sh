@@ -9,7 +9,7 @@ source /etc/os-release
   echo 'Esta prueba requiere Ubuntu 24.04 x86_64.' >&2; exit 1;
 }
 
-# Límite temporal desde el arranque, también si falla la preparación.
+# LÃ­mite temporal desde el arranque, tambiÃ©n si falla la preparaciÃ³n.
 shutdown -h +120
 exec > >(tee -a /var/log/deepfake-peru-preparacion.log) 2>&1
 export DEBIAN_FRONTEND=noninteractive
@@ -30,6 +30,7 @@ python3 -m venv "$BASE/descarga"
 "$BASE/descarga/bin/gdown" 1WTsr1jzKMGHVw5C2qD09M7XerQiyOOnn -O "$BASE/modelos.zip"
 echo 'ceae04ddf0bd4fcc5cc7b0cda12d57f7636e97472ffce599167faab6123edb16  /opt/deepfake-peru/modelos.zip' | sha256sum -c -
 unzip -q "$BASE/modelos.zip" -d "$BASE/modelos"
+chmod -R a+rX "$BASE/modelos/PESOS_PERU_AMPLIADO"
 
 APP_TOKEN=$(openssl rand -hex 24)
 printf 'APP_TOKEN=%s\nMODELO_DIR=/modelos/con_referencias\nMODELO_BASE_DIR=/modelos/sin_referencias\n' "$APP_TOKEN" > "$BASE/entorno.env"
@@ -46,5 +47,5 @@ docker run -d --name deepfake-peru --restart unless-stopped \
   --log-driver json-file --log-opt max-size=5m --log-opt max-file=2 \
   deepfake-peru:prueba
 
-echo 'Preparación finalizada. La aplicación escucha solo en 127.0.0.1:8000.'
-echo 'Usar un túnel SSH para la prueba. La clave está en /opt/deepfake-peru/entorno.env (solo root).'
+echo 'PreparaciÃ³n finalizada. La aplicaciÃ³n escucha solo en 127.0.0.1:8000.'
+echo 'Usar un tÃºnel SSH para la prueba. La clave estÃ¡ en /opt/deepfake-peru/entorno.env (solo root).'
