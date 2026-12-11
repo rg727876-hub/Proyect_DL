@@ -9,7 +9,7 @@ source /etc/os-release
   echo 'Esta prueba requiere Ubuntu 24.04 x86_64.' >&2; exit 1;
 }
 
-# LÃ­mite temporal desde el arranque, tambiÃ©n si falla la preparaciÃ³n.
+# LÃƒÂ­mite temporal desde el arranque, tambiÃƒÂ©n si falla la preparaciÃƒÂ³n.
 shutdown -h +120
 exec > >(tee -a /var/log/deepfake-peru-preparacion.log) 2>&1
 export DEBIAN_FRONTEND=noninteractive
@@ -22,7 +22,7 @@ mkdir -p "$BASE/app" "$BASE/modelos"
 cd "$BASE/app"
 git init
 git remote add origin https://github.com/rg727876-hub/Proyect_DL.git
-git fetch --depth 1 origin 2f9c9b2df090434fa00bed931d98ff46ccc477c6
+git fetch --depth 1 origin 88d7fc63fc708d2d3ca3b50d37cfac4dfaf23225
 git checkout --detach FETCH_HEAD
 
 python3 -m venv "$BASE/descarga"
@@ -47,5 +47,5 @@ docker run -d --name deepfake-peru --restart unless-stopped \
   --log-driver json-file --log-opt max-size=5m --log-opt max-file=2 \
   deepfake-peru:prueba
 
-echo 'PreparaciÃ³n finalizada. La aplicaciÃ³n escucha solo en 127.0.0.1:8000.'
-echo 'Usar un tÃºnel SSH para la prueba. La clave estÃ¡ en /opt/deepfake-peru/entorno.env (solo root).'
+echo 'PreparaciÃƒÂ³n finalizada. La aplicaciÃƒÂ³n escucha solo en 127.0.0.1:8000.'
+echo 'Usar un tÃƒÂºnel SSH para la prueba. La clave estÃƒÂ¡ en /opt/deepfake-peru/entorno.env (solo root).'
