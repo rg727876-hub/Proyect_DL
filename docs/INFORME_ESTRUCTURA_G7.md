@@ -91,9 +91,19 @@ El Transformer integra 16 pasos ordenados; no entrega una medida validada de sin
 | notebooks/01_entrenamiento_local.ipynb | Entrada por celdas en VS Code. | Comprobación de GPU y flujo del proyecto. |
 | despliegue/ | Contenedor y prueba AWS. | HTTPS, origen restringido y apagado programado. |
 
+### Preparación de las entradas
+
+![Preparación de rostro y boca](capturas_codigo/01_preparacion.png)
+
+Figura 2. Fragmento de entrenamiento/03_preparar_entradas.py, líneas 70–85. La función recorre los fotogramas, detecta el rostro principal y reúne recortes de rostro y boca. Conserva qué imágenes tenían detección y devuelve los arreglos preparados. Esto no identifica a la persona.
+
 ## Arquitectura y corrección de la fusión
 
 El detector con referencias tiene 7 039 300 parámetros entrenables. Las CNN propias representan rostro, boca y log-mel de audio. Las características se fusionan en dimensión 256; el Transformer temporal tiene dos capas y cuatro cabezas. Un decodificador de tres capas aprende texto supervisado, aunque la web muestra una plantilla para evitar presentar texto libre no validado.
+
+![Definición de la arquitectura](capturas_codigo/02_arquitectura.png)
+
+Figura 3. Fragmento de entrenamiento/modelo.py, líneas 136–146. Define las CNN de rostro, boca y audio, la fusión y el Transformer temporal, junto con las representaciones de referencia y la cabeza auxiliar de cuatro clases. La configuración proporciona dimensión 256, dos capas temporales y cuatro cabezas.
 
 Se corrigió una conexión: antes las referencias llegaban al decodificador de texto, pero no directamente al clasificador. Ahora se incorporan al resumen usado por la cabeza auxiliar. Una prueba de gradientes comprueba la influencia de ambas; la ablación comprueba que el modelo sin referencias no depende de ellas.
 
@@ -116,6 +126,14 @@ Fragmento de entrenamiento/modelo.py. La conexión permite investigar referencia
 | Regularización y selección | Dropout 0,1; menor pérdida total val | Mejor época: 30 con referencias y 23 sin referencias. No seleccionar por apariencia de una demo. |
 | Comparación | Mismos clips, semilla y 50 épocas | Evalúa el uso de referencias; el test permanece fuera del ajuste. |
 
+![Bucle de entrenamiento](capturas_codigo/03_entrenamiento.png)
+
+Figura 4. Fragmento de entrenamiento/04_entrenar.py, líneas 195–205. Por cada época activa el modo de entrenamiento, recorre lotes, calcula la pérdida y obtiene gradientes con backward. Limita su norma y actualiza parámetros con el optimizador. Comprobar que la pérdida sea finita permite detener una ejecución inválida.
+
+![Selección del checkpoint](capturas_codigo/04_checkpoint.png)
+
+Figura 5. Fragmento de entrenamiento/04_entrenar.py, líneas 217–221. Compara la pérdida seleccionada con el mejor valor registrado y guarda mejor.pt únicamente si mejora. La ejecución usa pérdida total val; completar 50 épocas no significa que el último checkpoint sea el seleccionado.
+
 El lote permite ejecutar el entrenamiento en la RTX 5060 local. La web usa CPU y una solicitud de análisis a la vez; no necesita una GPU permanente en AWS. Una corrección de código no equivale a una mejora estadística: se documentan por separado la implementación y el rendimiento observado.
 
 ## Resultados del experimento ampliado
@@ -133,7 +151,7 @@ La diferencia con menos sin referencias es −0,0234; el intervalo descriptivo p
 
 ![Curvas de entrenamiento](resultados/ampliacion_peruana/con_referencias_curvas.png)
 
-Figura 2. Historial real del modelo con referencias durante 50 épocas. El checkpoint se selecciona por pérdida total val y puede ser distinto del último.
+Figura 6. Historial real del modelo con referencias durante 50 épocas. El checkpoint se selecciona por pérdida total val y puede ser distinto del último.
 
 El diagnóstico con una tercera voz genérica, no usada para entrenar, alcanza macro-F1 0,5943 con referencias. Reutiliza imágenes val y la familia Piper: explora sensibilidad a otra voz, pero no es un test independiente de deepfakes externos.
 
@@ -141,7 +159,7 @@ El diagnóstico con una tercera voz genérica, no usada para entrenar, alcanza m
 
 ![Matrices de confusión](resultados/ampliacion_peruana/matrices_actuales.png)
 
-Figura 3. Filas: condición registrada; columnas: predicción. Clases 0 a 3 definidas en el apartado 3. Cada fila contiene 22 ejemplos.
+Figura 7. Filas: condición registrada; columnas: predicción. Clases 0 a 3 definidas en el apartado 3. Cada fila contiene 22 ejemplos.
 
 | Clase, modelo con referencias | Precisión | Recall | F1 |
 |---|---|---|---|
@@ -174,6 +192,11 @@ La adecuación local permite discutir la suplantación audiovisual en el context
 No se han evaluado grupos demográficos ni se infieren atributos sensibles para completar ese análisis. Tampoco se afirma cumplimiento legal certificado. Las fichas de datos y modelo registran cobertura, uso previsto y restricciones de difusión. La procedencia pública no sustituye revisar los permisos aplicables.
 
 ## Reproducibilidad y despliegue
+
+![Predicción sin actualizar los pesos](capturas_codigo/05_inferencia.png)
+
+Figura 8. Fragmento de aplicacion/motor.py, líneas 102–113. Comprueba dimensiones y tipos, utiliza inference_mode para predecir sin calcular gradientes y convierte los logits en cuatro puntuaciones softmax. argmax elige la categoría de mayor puntuación; esa elección no verifica autenticidad.
+
 
 El repositorio conserva configuración, historias, selección de bases, versiones de generadores, huellas y resultados agregados. Python, NumPy y PyTorch reciben semilla 42. No se promete reproducción bit a bit entre CPU, GPU y versiones distintas; deben conservarse el entorno y tolerancias numéricas.
 

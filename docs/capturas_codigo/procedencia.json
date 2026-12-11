@@ -1,0 +1,42 @@
+[
+  {
+    "archivo": "entrenamiento/03_preparar_entradas.py",
+    "linea_inicial": 70,
+    "linea_final": 85,
+    "sha256_fuente": "16ba33ce9e2e0e30e90dc0f1a77753f77bc648e6d2de9f2851082f925da5b746",
+    "imagen": "01_preparacion.png",
+    "texto_original": "def recortes_clip(imgs: list, rostros: Rostros, n: int, tam: int):\n    caras, bocas, validos, ultimo = [], [], [], None\n    for img in imgs:\n        c = rostros.principal(img)\n        if c is not None:\n            ultimo = rostros.recortes(img, c, tam_rostro=tam, tam_boca=96)\n        validos.append(c is not None)\n        if ultimo is not None:\n            caras.append(ultimo[0])\n            bocas.append(ultimo[1])\n    if not caras:\n        return None\n    while len(caras) < n:  # rellenar al inicio si las primeras imágenes no tenían rostro\n        caras.insert(0, caras[0])\n        bocas.insert(0, bocas[0])\n    return np.stack(caras[:n]), np.stack(bocas[:n]), np.array(validos[:n])"
+  },
+  {
+    "archivo": "entrenamiento/modelo.py",
+    "linea_inicial": 136,
+    "linea_final": 146,
+    "sha256_fuente": "a42e34d68981c0213f66aae1a27f07dc0471841821fbab0160eda14793ca4acd",
+    "imagen": "02_arquitectura.png",
+    "texto_original": "        self.boca = CNNPropia(d)\n        self.cnn_rostro = CNNPropia(d, (32, 64, 128, 256, 256))\n        self.cnn_audio = CNNAudioPropia(d, pasos=imagenes)\n        self.fusion = nn.Sequential(nn.Linear(3 * d, d), nn.GELU(), nn.LayerNorm(d))\n        self.posicion = nn.Parameter(torch.randn(1, imagenes, d) * 0.02)\n        capa = nn.TransformerEncoderLayer(d, cfg_modelo[\"cabezas\"], 4 * d, cfg_modelo[\"dropout\"],\n                                          batch_first=True, norm_first=True)\n        self.temporal = nn.TransformerEncoder(capa, cfg_modelo[\"capas_temporales\"], enable_nested_tensor=False)\n        self.ref_rostro = nn.Sequential(nn.Linear(2 * d + 1, d), nn.GELU(), nn.LayerNorm(d))\n        self.ref_voz = nn.Sequential(nn.Linear(2 * d + 1, d), nn.GELU(), nn.LayerNorm(d))\n        self.auxiliar = nn.Linear(d, 4)"
+  },
+  {
+    "archivo": "entrenamiento/04_entrenar.py",
+    "linea_inicial": 195,
+    "linea_final": 205,
+    "sha256_fuente": "3548257a241ada6aeed3abb5ccf1257bcd5660b20a5848c4adb4ff3139311d71",
+    "imagen": "03_entrenamiento.png",
+    "texto_original": "    for ep in range(1, epocas + 1):\n        t0, acum, n = time.time(), 0.0, 0\n        red.train()\n        for i, (_, x, o, c) in enumerate(dl_tr):\n            perd, _, _, _ = paso(red, x, o, c, disp, cm[\"peso_auxiliar\"], est)\n            if not torch.isfinite(perd):raise RuntimeError('Pérdida no finita; entrenamiento detenido.')\n            (perd / ce[\"acumulacion\"]).backward()\n            if (i + 1) % ce[\"acumulacion\"] == 0 or i + 1 == len(dl_tr):\n                torch.nn.utils.clip_grad_norm_(params, 1.0)\n                opt.step(); opt.zero_grad()\n                if sched.last_epoch < pasos:"
+  },
+  {
+    "archivo": "entrenamiento/04_entrenar.py",
+    "linea_inicial": 217,
+    "linea_final": 221,
+    "sha256_fuente": "3548257a241ada6aeed3abb5ccf1257bcd5660b20a5848c4adb4ff3139311d71",
+    "imagen": "04_checkpoint.png",
+    "texto_original": "        seleccion=v_tot if ce.get('seleccion')=='perdida_total' else v_tex\n        if seleccion < mejor:\n            mejor, paciencia = seleccion, 0\n            mejor_epoca=ep\n            torch.save(red.state_dict(), salida / \"mejor.pt\")"
+  },
+  {
+    "archivo": "aplicacion/motor.py",
+    "linea_inicial": 102,
+    "linea_final": 113,
+    "sha256_fuente": "fbe0a8d5a64ba9f8029c6107296f0e077a5879c040ba45962ae3a2d1fbe10b44",
+    "imagen": "05_inferencia.png",
+    "texto_original": "    def predecir(self, sample):\n        for key, shape in SHAPES.items():\n            x = sample.get(key)\n            dtype = torch.int16 if key in ('audio_crudo', 'ref_voz_crudo') else torch.uint8\n            if not isinstance(x, torch.Tensor) or tuple(x.shape) != shape or x.dtype != dtype:\n                raise ValueError('Entrada preparada incompatible: '+key)\n        with torch.inference_mode():\n            x = {k: sample[k].unsqueeze(0) for k in SHAPES}\n            logits = self.model.av(x)[1]\n            if not torch.isfinite(logits).all(): raise ValueError('El modelo produjo una salida no válida.')\n            probabilities = logits.softmax(-1)[0].tolist()\n        winner = int(np.argmax(probabilities))"
+  }
+]
