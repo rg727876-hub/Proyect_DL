@@ -220,6 +220,50 @@ Se verificaron página y salud HTTP 200, metadatos con clave HTTP 200, acceso si
 
 La documentación permite defender las evidencias, pero no garantiza una nota. Para cerrar la validación científica faltan revisión humana de fuentes y referencias, permisos documentados, varias semillas y test reservado con protocolo congelado. Esos trabajos no se sustituyen por aprobaciones automáticas ni por aumentar épocas sobre los mismos datos.
 
+# Despliegue y pruebas
+
+El sistema se desplegó en Amazon EC2, región us-east-2, con Ubuntu Server 24.04 y una instancia CPU c7i-flex.large de dos vCPU y 4 GiB de memoria. Docker ejecuta la aplicación con los modelos exportados con y sin referencias. El entrenamiento se mantiene en la RTX 5060 local; el servidor ejecuta inferencia, sin volver a entrenar con los archivos del visitante.
+
+CloudFront ofrece el enlace público HTTPS para que el profesor y los compañeros accedan desde otras computadoras. Nginx recibe únicamente tráfico autorizado del origen y lo dirige al modelo en localhost. La API conserva la clave de demostración y SSH continúa restringido a la IP del operador. Los pesos se verifican con huellas SHA-256 y el dataset completo no se publica en el servidor.
+
+[Enlace público de Deepfake Perú](https://d2xlrvng7jaoxb.cloudfront.net/). La clave se comparte por separado para evitar incluir una credencial en el informe o en GitHub.
+
+## Cómo probar la aplicación
+
+1. Abrir el enlace público, pegar la clave en “Clave de acceso” y pulsar “Entrar”. No se necesita instalar Python ni abrir un túnel SSH en la computadora del visitante.
+
+2. Seleccionar 01_VIDEO_BASE.mp4 de la carpeta Prueba_Deepfake_Peru_Andres_Wiese_Base, ubicada en Descargas. En otra PC deben copiarse primero los tres archivos de prueba.
+
+3. Cargar 02_FOTO_REFERENCIA.jpg y 03_VOZ_REFERENCIA.wav de esa carpeta. Mantener “Comenzar en el segundo” en 0 y pulsar “Analizar video”.
+
+4. Revisar la clase, las cuatro puntuaciones, el resumen, la calidad de entrada y la comparación sin referencias. Descargar el reporte JSON para conservar la evidencia.
+
+5. Cambiar únicamente el video por 01_VIDEO_PRUEBA.mp4 de la carpeta Prueba_Deepfake_Peru_Andres_Wiese. Conservar foto, voz y segundo inicial. Repetir el análisis y descargar el segundo reporte.
+
+6. Comparar ambos resultados con las intervenciones registradas: la primera versión no tiene intervención añadida por el experimento y la segunda tiene doblaje sintético genérico. No modificar estas etiquetas para hacerlas coincidir con la predicción.
+
+Los ejemplos pertenecen a validación conocida y el nombre corresponde al candidato registrado en el dataset. No constituyen una prueba independiente ni certifican identidad. En la comprobación local, la base fue confundida con intercambio facial, con 52,0 %, mientras el doblaje se clasificó como doblaje sintético, con 56,9 %. La demostración debe mostrar el error y el acierto.
+
+## Pruebas realizadas y evidencia
+
+| Comprobación | Resultado verificado | Qué demuestra |
+|---|---|---|
+| Página y salud del servidor | HTTP 200 | La aplicación responde desde el enlace HTTPS público. |
+| Metadatos con clave | HTTP 200 | El modelo seleccionado está cargado y la comparación está disponible. |
+| API sin clave | HTTP 401 | El análisis exige autenticación de demostración. |
+| Carga sin los archivos obligatorios | HTTP 422 | Las entradas incompletas se rechazan con un error. |
+| Inferencia CPU dentro del contenedor | Cuatro puntuaciones finitas, suma uno | Ambos modelos ejecutan el cálculo con entradas sintéticas; no mide exactitud. |
+| Diez pruebas web locales con pesos reales | Aprobadas | Incluyen carga, limpieza temporal y controles de solicitudes. |
+| Prueba de gradientes y ablación | Aprobada | Las referencias llegan al clasificador corregido y se omiten en la comparación. |
+
+Las comprobaciones de despliegue demuestran ejecución y controles de la aplicación. Las métricas científicas proceden de las 88 muestras de validación y no de que una página responda correctamente. Los reportes y registros privados conservan la evidencia sin publicar claves ni medios del visitante.
+
+## Disponibilidad y solución de problemas
+
+La cuenta permaneció en el plan gratuito activo, utilizando créditos disponibles. La sesión mantiene el apagado automático de EC2 el 11 de diciembre de 2026 a las 00:52, hora de Perú. El enlace deja de permitir análisis al apagarse el servidor. EBS y CloudFront permanecen configurados; no se presenta esta prueba como un servicio permanente.
+
+Si aparece HTTP 401, introducir de nuevo la clave. Si se rechaza un medio, comprobar que haya una sola persona visible, dos segundos completos de video con habla y referencias legibles. Si aparece un análisis en curso, esperar a que termine la solicitud anterior. Si la sesión ya se apagó, realizar la demostración local en http://127.0.0.1:8765 e indicar expresamente que se utiliza la alternativa local. Una nueva sesión AWS requiere iniciar el servidor, comprobar el origen y programar otro apagado.
+
 # Anexo A. Guion de exposición y demostración
 
 Duración orientativa: ocho a diez minutos. La exposición sigue los seis apartados del informe. La demostración muestra ejecución; la evaluación se sustenta en las métricas completas, no en un solo caso.
