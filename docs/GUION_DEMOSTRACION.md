@@ -20,9 +20,9 @@ Abrir `notebooks/01_entrenamiento_local.ipynb` para mostrar el control de GPU y 
 
 ## Demostración en pantalla
 
-1. Abrir `http://127.0.0.1:8765` con la aplicación en ejecución.
+1. Abrir el enlace HTTPS de la sesión AWS y colocar la clave compartida por separado; si la sesión terminó, abrir `http://127.0.0.1:8765` con la aplicación local en ejecución e indicar que es la alternativa local.
 2. Explicar las tres entradas: video, foto y voz. Mostrar el segundo inicial de la ventana.
-3. Pulsar uno de los ejemplos. Aclarar que pertenece a validación y que sirve para comprobar la ejecución, no como prueba independiente.
+3. En AWS, cargar los archivos de las carpetas de comparación de Descargas. Los ejemplos integrados solo aparecen cuando están incluidos en la instalación local. Aclarar que son muestras de validación conocidas, no una prueba independiente.
 4. Mostrar la clase predicha y las cuatro puntuaciones. Si se equivoca, señalar la discrepancia registrada en pantalla y relacionarla con la matriz de confusión.
 5. Cargar un fragmento propio o autorizado con una sola persona visible y voz clara, junto con sus referencias. Ejecutar el análisis.
 6. Leer el resumen y descargar el reporte. Explicar que los archivos se eliminan al finalizar.
@@ -53,7 +53,7 @@ Abrir `notebooks/01_entrenamiento_local.ipynb` para mostrar el control de GPU y 
 
 **¿Pueden publicarlo como detector confiable?** Por ahora es una demostración de investigación. Deben revisarse las referencias, ampliar los métodos de manipulación y evaluar material independiente antes de afirmar confiabilidad general.
 
-**¿Dónde se despliega?** La aplicación funciona localmente y está preparada para inferencia CPU. El entrenamiento permanece en la GPU local. Los archivos de contenedor y la guía de servidor están en `despliegue/`; no equivalen a una publicación en AWS ya verificada.
+**¿Dónde se despliega?** Se verificó el contenedor CPU en EC2 y su enlace HTTPS público mediante CloudFront. El entrenamiento permanece en la GPU local. La API exige clave y la sesión tiene apagado automático; no es un servicio permanente. Véase `despliegue/PRUEBA_AWS.md`.
 
 ## Cierre
 

@@ -22,3 +22,11 @@ Las métricas antiguas de 32 entradas no son directamente comparables con esta v
 Se añade un diagnóstico con la voz genérica carlfm, no usada para entrenar. Reutiliza las imágenes de validación y mantiene Piper como familia del generador; no es un test independiente ni se usa para seleccionar checkpoints. Los resultados de ambos modelos se guardan en voz_no_vista_*.json.
 
 Curvas, historias completas, matrices de confusión e intervalos se conservan en esta carpeta. El test permanece reservado para un protocolo final con referencias y etiquetas revisadas.
+
+## Diagnóstico de errores añadido para la defensa
+
+`analisis_errores.json` y `errores_por_clase.csv` se generan con `entrenamiento/analizar_errores_validacion.py` a partir de las predicciones de validación guardadas. El programa comprueba su concordancia con la matriz y no utiliza test ni entrena pesos. Incluye métricas por clase e ID candidato, agrupación por modalidad y diagnóstico descriptivo de puntuaciones. ECE no demuestra calibración poblacional.
+
+Al agrupar por presencia de doblaje, ambos modelos aciertan 88/88; las confusiones restantes son de intervención facial. Este resultado controlado puede reflejar señales de generación y no permite afirmar detección general de audio falso. El modelo con referencias asigna intercambio a 12 de 22 bases.
+
+La matriz comparada está en `matrices_actuales.png` y el diagrama actualizado en `diagrama_actual.png`. La [defensa según rúbrica](../../RUBRICA_Y_DEFENSA.md) explica cómo presentarlos.

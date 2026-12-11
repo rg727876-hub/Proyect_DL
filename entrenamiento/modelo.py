@@ -16,7 +16,7 @@ Arquitectura (todas las partes entrenables):
   fusión por imagen + posición + Transformer temporal (2 capas, 4 cabezas) -> [B,16,d]
   2 tokens de referencia: [ref ‖ video ‖ coseno] para rostro y voz, con las mismas CNN -> [B,2,d]
   decodificador Transformer propio (3 capas) con atención cruzada a los 18 tokens -> informe
-  cabeza auxiliar (4 clases) sobre el resumen temporal
+  cabeza auxiliar (4 clases) sobre el resumen temporal y, en la fusión corregida, los tokens de referencia
 
 Preentrenamiento propio (03b_preentrenar.py): las tres CNN se pueden preentrenar con dos
 tareas auxiliares sin etiquetas de manipulación, solo con clips reales de train:

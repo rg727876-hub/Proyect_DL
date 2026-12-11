@@ -1,0 +1,267 @@
+{
+  "con_referencias": {
+    "muestras": 88,
+    "matriz_confusion": [
+      [
+        10,
+        12,
+        0,
+        0
+      ],
+      [
+        4,
+        18,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        11,
+        11
+      ],
+      [
+        0,
+        0,
+        7,
+        15
+      ]
+    ],
+    "por_clase": [
+      {
+        "clase": 0,
+        "muestras": 22,
+        "precision": 0.7142857142857143,
+        "recall": 0.45454545454545453,
+        "f1": 0.5555555555555556
+      },
+      {
+        "clase": 1,
+        "muestras": 22,
+        "precision": 0.6,
+        "recall": 0.8181818181818182,
+        "f1": 0.6923076923076923
+      },
+      {
+        "clase": 2,
+        "muestras": 22,
+        "precision": 0.6111111111111112,
+        "recall": 0.5,
+        "f1": 0.55
+      },
+      {
+        "clase": 3,
+        "muestras": 22,
+        "precision": 0.5769230769230769,
+        "recall": 0.6818181818181818,
+        "f1": 0.625
+      }
+    ],
+    "exactitud_facial": 0.6136363636363636,
+    "exactitud_audio": 1.0,
+    "brier_multiclase": 0.47881172593300436,
+    "ece_10_intervalos": 0.04480491341515028,
+    "por_id": [
+      {
+        "id_candidato": "p004",
+        "muestras": 8,
+        "aciertos": 6,
+        "exactitud": 0.75
+      },
+      {
+        "id_candidato": "p005",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p020",
+        "muestras": 8,
+        "aciertos": 8,
+        "exactitud": 1.0
+      },
+      {
+        "id_candidato": "p030",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p033",
+        "muestras": 8,
+        "aciertos": 6,
+        "exactitud": 0.75
+      },
+      {
+        "id_candidato": "p036",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p037",
+        "muestras": 8,
+        "aciertos": 5,
+        "exactitud": 0.625
+      },
+      {
+        "id_candidato": "p058",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p067",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p070",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p080",
+        "muestras": 8,
+        "aciertos": 5,
+        "exactitud": 0.625
+      }
+    ],
+    "entrada_sha256": "c8124116969c15387141f9cc2a52f8aa6ad74be5e0a98d6178c46af8e6e3c49a"
+  },
+  "sin_referencias": {
+    "muestras": 88,
+    "matriz_confusion": [
+      [
+        12,
+        10,
+        0,
+        0
+      ],
+      [
+        5,
+        17,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        10,
+        12
+      ],
+      [
+        0,
+        0,
+        5,
+        17
+      ]
+    ],
+    "por_clase": [
+      {
+        "clase": 0,
+        "muestras": 22,
+        "precision": 0.7058823529411765,
+        "recall": 0.5454545454545454,
+        "f1": 0.6153846153846154
+      },
+      {
+        "clase": 1,
+        "muestras": 22,
+        "precision": 0.6296296296296297,
+        "recall": 0.7727272727272727,
+        "f1": 0.6938775510204082
+      },
+      {
+        "clase": 2,
+        "muestras": 22,
+        "precision": 0.6666666666666666,
+        "recall": 0.45454545454545453,
+        "f1": 0.5405405405405406
+      },
+      {
+        "clase": 3,
+        "muestras": 22,
+        "precision": 0.5862068965517241,
+        "recall": 0.7727272727272727,
+        "f1": 0.6666666666666666
+      }
+    ],
+    "exactitud_facial": 0.6363636363636364,
+    "exactitud_audio": 1.0,
+    "brier_multiclase": 0.47242834140132284,
+    "ece_10_intervalos": 0.06938324868679052,
+    "por_id": [
+      {
+        "id_candidato": "p004",
+        "muestras": 8,
+        "aciertos": 8,
+        "exactitud": 1.0
+      },
+      {
+        "id_candidato": "p005",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p020",
+        "muestras": 8,
+        "aciertos": 6,
+        "exactitud": 0.75
+      },
+      {
+        "id_candidato": "p030",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p033",
+        "muestras": 8,
+        "aciertos": 5,
+        "exactitud": 0.625
+      },
+      {
+        "id_candidato": "p036",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p037",
+        "muestras": 8,
+        "aciertos": 6,
+        "exactitud": 0.75
+      },
+      {
+        "id_candidato": "p058",
+        "muestras": 8,
+        "aciertos": 6,
+        "exactitud": 0.75
+      },
+      {
+        "id_candidato": "p067",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p070",
+        "muestras": 8,
+        "aciertos": 4,
+        "exactitud": 0.5
+      },
+      {
+        "id_candidato": "p080",
+        "muestras": 8,
+        "aciertos": 5,
+        "exactitud": 0.625
+      }
+    ],
+    "entrada_sha256": "0362f042fdb79ceeabb4b5619e82607dcca47dc2b7e68425efb35779a3d96dc1"
+  },
+  "alcance": "Diagnóstico descriptivo sobre validación ya usada para selección; una semilla. ECE usa diez intervalos de confianza de igual anchura y Brier suma las cuatro clases. No se ajustaron probabilidades ni umbrales. Los IDs no son grupos demográficos verificados. No es evaluación final de test ni evidencia de calibración poblacional."
+}

@@ -18,7 +18,9 @@ Abrir `http://127.0.0.1:8765`. Si la aplicación ya está ejecutándose, basta c
 - [Descripción técnica, datos, entradas, salidas y correspondencia con la rúbrica](docs/PROYECTO_FINAL.md).
 - [Guion y preguntas para la demostración](docs/GUION_DEMOSTRACION.md).
 - [Preparación del servidor y AWS](despliegue/README.md).
-- La ampliación del dataset y la comparación con/sin referencias guardan su estado local en `reports/PROYECTO_FINAL_ACTUAL.json`. Los resultados publicados se incorporan a `docs/resultados/ampliacion_peruana/` al terminar; no confundir una ejecución en curso con resultados completados.
+- [Informe Word para la exposición, con la estructura del grupo](docs/Proyecto_final_G7_Deepfake_Peru.docx).
+- [Matriz de evidencias para la rúbrica y validación pendiente](docs/RUBRICA_Y_DEFENSA.md), [ficha del modelo](docs/FICHA_MODELO.md) y [ficha de datos](docs/FICHA_DATOS.md).
+- La ampliación y la comparación con/sin referencias completaron 50 épocas. Los resultados están en `docs/resultados/ampliacion_peruana/`; el estado privado y los comprobantes permanecen en `reports/`.
 
 En otra computadora hay que clonar el repositorio, crear el entorno y disponer de una carpeta de modelo exportada. Los pesos y el dataset se entregan por separado; no están incluidos en Git. `MODELO_DIR` permite indicar la carpeta del modelo, que debe contener `modelo.pt`, `config_modelo.json`, `vocabulario.json`, `sha256.json` y el detector de recorte.
 

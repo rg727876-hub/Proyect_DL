@@ -66,7 +66,7 @@ flowchart TD
 
 Se reportan exactitud, macro-F1, F1 por clase y matriz de confusión en validación. Las curvas muestran la evolución de la pérdida y la exactitud. Los intervalos descriptivos se obtienen remuestreando IDs candidatos completos, sin tratar sus variantes como ejemplos independientes. La comparación con y sin referencias utiliza las mismas entradas y una diferencia pareada de macro-F1.
 
-Las cifras nuevas deben tomarse de [los resultados de la ampliación](resultados/ampliacion_peruana/README.md) cuando termine su ejecución. Las cifras anteriores de 32 entradas pertenecen a otro conjunto de validación y no demuestran por sí solas una mejora frente al nuevo. El test se mantiene reservado. No hay una evaluación concluyente de videos falsificados por herramientas ajenas al experimento.
+Los dos modelos ampliados completaron 50 épocas. Los checkpoints seleccionados alcanzan macro-F1 0,6057 con referencias y 0,6291 sin referencias; la diferencia pareada es −0,0234, con intervalo descriptivo [−0,1091; 0,0552]. No se demuestra una mejora por referencias. Los [resultados completos y el diagnóstico de errores](resultados/ampliacion_peruana/README.md) conservan la evidencia. Las cifras anteriores de 32 entradas no son directamente comparables. El test permanece reservado y no hay validación concluyente frente a generadores externos.
 
 ## Uso responsable y contexto local
 
@@ -84,7 +84,9 @@ El entrenamiento se hace en la RTX 5060 y la web permite inferencia CPU con una 
 |---|---|---|
 | Implementación y adaptación de redes | Modelo multimodal, entrenamiento GPU, 50 épocas, comparación sin referencias. | No hay prueba final de generalización ni implementación GRU/Teacher–Student. |
 | Impacto social, local y ético | Procedencia, control de difusión, identificación de material sintético, revisión pendiente y manejo de errores. | La disponibilidad pública no equivale a permiso de redistribución; la muestra local no es representativa del país. |
-| Uso de herramientas y reproducibilidad | Código versionado, semilla, configuración, inventario, hashes, historias, curvas, pruebas y web funcional. | Una semilla y una validación pequeña no bastan para resultados concluyentes; Docker y AWS requieren verificación en su entorno real. |
+| Uso de herramientas y reproducibilidad | Código versionado, semilla, hashes, historias, pruebas y ejecución de contenedor CPU en AWS, con HTTPS público comprobado. | Una semilla y una validación pequeña no bastan para resultados concluyentes. La sesión de AWS tiene apagado y no es un servicio permanente. |
+
+El [informe Word según la estructura del grupo](Proyecto_final_G7_Deepfake_Peru.docx) incluye resultados, riesgos, guion y preguntas. La [matriz de defensa](RUBRICA_Y_DEFENSA.md), la [ficha de datos](FICHA_DATOS.md) y la [ficha del modelo](FICHA_MODELO.md) distinguen evidencias actuales y validación pendiente.
 
 ## Fuentes técnicas
 
