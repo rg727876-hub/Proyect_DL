@@ -1,0 +1,9 @@
+{
+  "diferencia_macro_f1_con_menos_sin": -0.02340155839920044,
+  "intervalo_bootstrap_pareado_95": [
+    -0.10905613703733927,
+    0.05518291232576955
+  ],
+  "candidatos": 11,
+  "alcance": "Comparación exploratoria en validación, una semilla; no evidencia concluyente de mejora ni evaluación final de test."
+}

@@ -1,0 +1,52 @@
+{
+  "estrategia": "desde_cero_sin_referencias",
+  "parametros_totales": 7039300,
+  "parametros_entrenables": 7039300,
+  "congeladas": [],
+  "preentreno_propio": false,
+  "lr": 0.0005,
+  "lr_cnn": 0.0005,
+  "vocabulario": 45,
+  "train": 404,
+  "val": 88,
+  "clases_train": [
+    101,
+    101,
+    101,
+    101
+  ],
+  "pesos_clase": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+  ],
+  "experimento": {
+    "dataset": "Peru_75_candidatos",
+    "provisional": true,
+    "modelos_generadores": [
+      "inswapper_128",
+      "es_ES-davefx-medium",
+      "es_MX-ald-medium"
+    ],
+    "alcance": "Intervenciones neuronales sobre bases provisionales. No prueba autenticidad de las fuentes ni generalización a otros generadores. Doblaje genérico, no clonación de las voces locales.",
+    "correccion": "La cabeza de clasificación recibe el resumen temporal y ambos tokens de referencia; el control anterior solo los usaba en el texto.",
+    "comparacion": "Mismos clips, semilla, épocas y objetivo; sin foto ni voz de referencia."
+  },
+  "datos_provisionales": true,
+  "codigo_sha256": {
+    "modelo.py": "048123601afeb2b06887ace182b8fc506b5fa8c7325776cfac3b8a15b3b24a61",
+    "04_entrenar.py": "17c8a3cad9b29066768b1d420f4d4b2720e799ed911a9a585c378b62e5336e02",
+    "lotes.py": "1d7ed840ac87388ab097ae75e10e3bdab2b7d2b5c9f7e96f842b2a9a9da2b3c3",
+    "comun.py": "f43063c99f55319d4e9828c00c4ec1f45a89e3171e4b98868f5797dd7ea6be43"
+  },
+  "informes_sha256": "27ced8a87271ab70476e07f2d3b2fb836032b3893b5376a2d3f41c8dceea80c2",
+  "entorno": {
+    "torch": "2.13.0+cu130",
+    "cuda_torch": "13.0",
+    "dispositivo": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060"
+  },
+  "epocas_solicitadas": 50,
+  "parada_anticipada": false
+}

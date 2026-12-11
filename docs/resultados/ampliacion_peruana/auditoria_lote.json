@@ -1,0 +1,8 @@
+{
+  "integridad_correcta": true,
+  "ejemplos": 492,
+  "grupos": 123,
+  "provisional": true,
+  "test_utilizado": false,
+  "alcance": "Integridad y correspondencia con las operaciones documentadas; no verificación de identidad ni juicio visual sobre realismo."
+}

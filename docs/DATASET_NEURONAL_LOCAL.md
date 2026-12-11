@@ -1,6 +1,24 @@
 # Variantes neuronales del dataset peruano
 
-La base del proyecto sigue siendo la recopilación local de 75 personas candidatas. El piloto de pixelación y desfase solo comprobó el entrenamiento. Esta etapa añade manipulaciones producidas por modelos sobre los clips locales; no incorpora FakeAVCeleb como sustituto del dataset peruano.
+La base del proyecto es la recopilación local de 75 IDs candidatos. La etapa neuronal añade intercambios faciales y doblajes producidos por modelos sobre sus clips, con trazabilidad de cada operación.
+
+## Experimento ampliado
+
+La ampliación utiliza hasta dos clips por ID de entrenamiento y validación. Se conservaron 123 grupos completos: 404 ejemplos de entrenamiento y 88 de validación. Cuatro grupos quedaron excluidos por transcripción automática insuficiente o duración del doblaje. Los 11 IDs de test permanecen reservados.
+
+Se emplean las voces genéricas `es_ES-davefx-medium` y `es_MX-ald-medium` para generar entrenamiento y validación. Una tercera voz, `es_ES-carlfm-x_low`, se utiliza solo en un diagnóstico adicional sobre imágenes de validación; sigue perteneciendo a la familia Piper y no constituye una evaluación independiente.
+
+El clasificador corregido incorpora el resumen temporal y los dos tokens de referencia. Los checkpoints anteriores conservan su comportamiento mediante una opción de configuración desactivada por defecto para ellos. No se mezclan sus métricas con la comparación corregida.
+
+Para iniciar una ejecución nueva completa desde la raíz, con el entorno y los datos ya disponibles:
+
+```powershell
+.venv\Scripts\python.exe entrenamiento/ejecutar_experimento_local.py --iniciar
+```
+
+El lanzador comprueba que no haya otra generación o entrenamiento en curso, audita la base, selecciona los clips y ejecuta dos modelos de 50 épocas, con y sin referencias. Evalúa sus checkpoints seleccionados y finales, añade el diagnóstico de voz y exporta los modelos para la web. El estado se guarda en `reports/PROYECTO_FINAL_ACTUAL.json`. El [cuaderno de resultados](../notebooks/02_resultados_y_prueba.ipynb) permite mostrar esta ejecución sin iniciarla de nuevo.
+
+Los [resultados agregados de la ampliación](resultados/ampliacion_peruana/README.md) conservan historias, matrices, intervalos y selección de bases. Los apartados siguientes también documentan el primer lote, de menor tamaño.
 
 ## Qué se genera
 

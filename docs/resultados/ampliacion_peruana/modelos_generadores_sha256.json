@@ -1,0 +1,8 @@
+{
+  "facefusion_commit": "decc6c9d8f8e014878624452c6e8fe208726b4ec",
+  "voces": {
+    "es_ES-davefx-medium.onnx": "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07",
+    "es_MX-ald-medium.onnx": "6ca4b9bc22b3fa19792c212822186fa0f34cb73c1bdced6be83e4038aa946e10"
+  },
+  "inswapper_128_sha256": "a290273ed497312095dac48cdef20feec9d5208298223dd01288ab202b54bea7"
+}

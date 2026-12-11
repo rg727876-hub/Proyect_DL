@@ -60,6 +60,8 @@ def main():
     parser.add_argument('--max-val',type=int,default=8)
     parser.add_argument('--entrenar',action='store_true')
     parser.add_argument('--epocas',type=int,default=5)
+    parser.add_argument('--voces',nargs='+',default=['es_ES-davefx-medium'],help='Modelos Piper instalados; asignación determinista sin inferir atributos personales.')
+    parser.add_argument('--sin-parada-anticipada',action='store_true')
     args=parser.parse_args()
     torch.set_num_threads(2);cv2.setNumThreads(1)
     from faster_whisper import WhisperModel
@@ -68,7 +70,7 @@ def main():
     run=ROOT/'data/deepfakes_neuronales'/('lote_PERU_PROVISIONAL_'+datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S'))
     run.mkdir(parents=True,exist_ok=False)
     clips=run/'clips';clips.mkdir();features=run/'entradas';features.mkdir()
-    state=dict(estado='cargando_modelos',pid=os.getpid(),provisional=True,dataset='Peru_75_candidatos',carpeta=str(run),personas_completadas=0,fallos=[],test_utilizado=False)
+    state=dict(estado='cargando_modelos',pid=os.getpid(),provisional=True,dataset='Peru_75_candidatos',carpeta=str(run),grupos_completados=0,fallos=[],test_utilizado=False)
     def save(**changes):
         state.update(changes)
         (run/'estado.json').write_text(json.dumps(state,ensure_ascii=False,indent=2),encoding='utf-8')
@@ -78,8 +80,8 @@ def main():
         with (run/'proceso.log').open('a',encoding='utf-8') as f:f.write(text+'\n')
     save();log('DATASET PERUANO: bases provisionales; intercambio neuronal y doblaje sintético, sin clonar voces.')
     shutil.copy2(args.trazabilidad_piloto,run/'trazabilidad_piloto_usada.json')
-    voice_model=ROOT/'data/herramientas/voces/es_ES-davefx-medium.onnx'
-    voice=PiperVoice.load(str(voice_model))
+    voice_models=[ROOT/'data/herramientas/voces'/(name+'.onnx') for name in args.voces]
+    voices=[PiperVoice.load(str(path)) for path in voice_models]
     asr=WhisperModel('tiny',device='cpu',compute_type='int8',download_root=str(ROOT/'data/herramientas/modelos_asr'))
     detector=Rostros(ROOT/'data/modelos')
     processor=importlib.import_module('03_preparar_entradas')
@@ -99,16 +101,25 @@ def main():
         time.sleep(.2)
     selected=[];jobs=[]
     for split,limit in [('train',args.max_train),('val',args.max_val)]:
-        people=sorted([r for r in trace['bases'] if r['split']==split],key=lambda r:r['persona_candidata'])[:limit]
-        if len(people)<2:raise ValueError('Se necesitan al menos dos personas candidatas por partición.')
-        for i,target in enumerate(people):jobs.append((target,people[i-1]))
-    rows=[];records=[];save(estado='generando',personas_previstas=len(jobs))
+        people=sorted([r for r in trace['bases'] if r['split']==split],key=lambda r:(r['persona_candidata'],r['base_id']))
+        ids=sorted({r['persona_candidata'] for r in people})[:limit]
+        if len(ids)<2:raise ValueError('Se necesitan al menos dos personas candidatas por partición.')
+        first={pid:next(r for r in people if r['persona_candidata']==pid) for pid in ids}
+        for target in people:
+            pid=target['persona_candidata']
+            if pid in ids:jobs.append((target,first[ids[(ids.index(pid)-1)%len(ids)]]))
+    rows=[];records=[];save(estado='generando',grupos_previstos=len(jobs),candidatos_previstos=len({t['persona_candidata'] for t,d in jobs}))
     for index,(target,donor) in enumerate(jobs,1):
         pid=target['persona_candidata'];d=donor['persona_candidata'];split=target['split']
-        folder=run/pid;folder.mkdir()
+        group=target['base_id']
+        # Un identificador de clip, no el nombre de la persona, permite varias bases por candidato.
+        if not group or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-. ' for c in group):raise ValueError('ID de base no válido.')
+        folder=run/group;folder.mkdir()
+        voice_index=(index-1)%len(voices)
         try:
             source=Path(target['archivo'])
             if sha(source)!=target['sha256_video']:raise ValueError('El video original cambió desde el piloto.')
+            if sha(ROOT/'data/referencias'/pid/'ref_1.jpg')!=target['sha256_foto'] or sha(ROOT/'data/referencias'/pid/'voz.wav')!=target['sha256_voz']:raise ValueError('La referencia cambió después de seleccionar las bases.')
             photo=ROOT/'data/referencias'/d/'ref_1.jpg'
             base=folder/'base_normalizada.mp4';neural=folder/'SINTETICO_intercambio.mp4'
             ff('-i',source,'-t','2','-vf','scale=640:-2','-r','25','-c:v','libx264','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-ar','16000','-ac','1',base)
@@ -118,7 +129,7 @@ def main():
             transcription=' '.join(s.text.strip() for s in segments).strip()
             if len(transcription)<4:raise ValueError('ASR sin transcripción útil; no se inventó una frase de entrenamiento.')
             speech=folder/'SINTETICO_doblaje.wav'
-            with wave.open(str(speech),'wb') as out:voice.synthesize_wav(transcription,out)
+            with wave.open(str(speech),'wb') as out:voices[voice_index].synthesize_wav(transcription,out)
             with wave.open(str(speech),'rb') as inp:duration=inp.getnframes()/inp.getframerate()
             if not .8<=duration<=5.:raise ValueError('Duración del doblaje demasiado alejada de la ventana; revisar.')
             log(f'Generando {index}/{len(jobs)}: {pid}, partición {split}, referencia candidata {d}.')
@@ -137,7 +148,7 @@ def main():
             ref_voice=processor.a_int16(ajustar_largo(leer_wav(ref_voice_path),48000))
             prepared=[];made=[]
             for clase in range(4):
-                cid=f'{pid}_neural_{clase}';path=clips/(cid+'.mp4');src=neural if clase in (1,3) else base
+                cid=f'{group}_neural_{clase}';path=clips/(cid+'.mp4');src=neural if clase in (1,3) else base
                 inputs=['-i',src]
                 if clase in (2,3):inputs+=['-i',speech,'-map','0:v:0','-map','1:a:0','-af','apad']
                 else:inputs+=['-map','0:v:0','-map','0:a:0']
@@ -155,7 +166,7 @@ def main():
                          float((prepared[0]['audio_crudo'].float()-prepared[2]['audio_crudo'].float()).abs().mean())]
             if differences[0]<2. or differences[1]<100.:raise ValueError('No se comprobó un cambio visual y vocal suficiente; revisar grupo.')
             rows.extend(made)
-            records.append(dict(persona_base_candidata=pid,persona_foto_candidata=d,split=split,source_sha256=sha(source),
+            records.append(dict(base_id=group,persona_base_candidata=pid,persona_foto_candidata=d,split=split,source_sha256=sha(source),voz_generadora=args.voces[voice_index],
                 foto_generador_sha256=sha(photo),foto_referencia_sha256=sha(ref_path),voz_referencia_sha256=sha(ref_voice_path),
                 video_source_id=target['video_id'],transcripcion_asr_no_revisada=transcription,duracion_voz_sintetica=duration,
                 diferencias_tecnicas=differences,archivos_sha256={r['clip_id']:sha(r['ruta']) for r in made},
@@ -163,9 +174,9 @@ def main():
             log(f'Completado {pid}: cuatro versiones neuronales documentadas; total {len(rows)} ejemplos.')
         except (ValueError,subprocess.SubprocessError,OSError) as exc:
             state['fallos'].append(dict(persona_id=pid,error=str(exc)));log(pid+': excluido de este lote: '+str(exc))
-        save(personas_procesadas=index,personas_completadas=len(records),ejemplos=len(rows))
+        save(grupos_procesados=index,grupos_completados=len(records),candidatos_completados=len({r['persona_base_candidata'] for r in records}),ejemplos=len(rows))
         (run/'informes.jsonl').write_text(''.join(json.dumps(r,ensure_ascii=False)+'\n' for r in rows),encoding='utf-8')
-        (run/'trazabilidad.json').write_text(json.dumps(dict(provisional=True,dataset='Peru_75_candidatos',modelos=dict(facefusion_commit='decc6c9d8f8e014878624452c6e8fe208726b4ec',visual='inswapper_128',voz='es_ES-davefx-medium',asr='Whisper tiny'),grupos=records,fallos=state['fallos'],test_utilizado=False,voz_modelo_sha256=sha(voice_model)),ensure_ascii=False,indent=2),encoding='utf-8')
+        (run/'trazabilidad.json').write_text(json.dumps(dict(provisional=True,dataset='Peru_75_candidatos',modelos=dict(facefusion_commit='decc6c9d8f8e014878624452c6e8fe208726b4ec',visual='inswapper_128',voces=args.voces,asr='Whisper tiny'),grupos=records,fallos=state['fallos'],test_utilizado=False,voces_modelos_sha256={p.name:sha(p) for p in voice_models}),ensure_ascii=False,indent=2),encoding='utf-8')
     if not rows or not any(r['split']=='val' for r in rows):raise ValueError('No hay datos suficientes para entrenar y validar.')
     group_splits={}
     for record in records:
@@ -175,7 +186,7 @@ def main():
     cfg=cargar_config();cfg['rutas']['informes']=str(run/'informes.jsonl');cfg['rutas']['caracteristicas']=str(features)
     cfg['rutas']['salida_entrenamiento']=str(run/'entrenamiento')
     cfg['entrenamiento'].update(epocas=args.epocas,trabajadores=0,paciencia=3,seleccion='perdida_total')
-    cfg['experimento']=dict(dataset='Peru_75_candidatos',provisional=True,modelos_generadores=['inswapper_128','Piper es_ES-davefx-medium'],
+    cfg['experimento']=dict(dataset='Peru_75_candidatos',provisional=True,modelos_generadores=['inswapper_128',*args.voces],
         alcance='Intervenciones neuronales sobre bases provisionales. No prueba autenticidad de las fuentes ni generalización a otros generadores. Doblaje genérico, no clonación de las voces locales.')
     (run/'config.yaml').write_text(yaml.safe_dump(cfg,allow_unicode=True,sort_keys=False),encoding='utf-8')
     save(estado='lote_generado',conteos=dict(Counter(str(r['split'])+'/clase_'+str(r['clase']) for r in rows)))
@@ -183,6 +194,7 @@ def main():
     if args.entrenar:
         save(estado='entrenando');log('INICIANDO ENTRENAMIENTO CON TU DATASET PERUANO Y VARIANTES NEURONALES.')
         command=[str(PROJECT/'.venv/Scripts/python.exe'),'-u',str(PROJECT/'entrenamiento/04_entrenar.py'),'--estrategia','desde_cero','--exigir-cuda','--config',str(run/'config.yaml'),'--epocas',str(args.epocas)]
+        if args.sin_parada_anticipada:command.append('--sin-parada-anticipada')
         with (run/'entrenamiento.log').open('w',encoding='utf-8') as logfile:
             process=subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
             for line in process.stdout:print(line,end='',flush=True);logfile.write(line);logfile.flush()

@@ -2,4 +2,5 @@
 -r entrenamiento/requirements_gpu.txt
 -r recopilacion/requirements.txt
 ipykernel
+psutil>=5.9
 # Silero solo se usa por su modelo ONNX: instalar con --no-deps si se requiere regenerar auditorías.

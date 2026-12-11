@@ -45,6 +45,7 @@ preentreno:
 
 # ---------- 04: modelo y entrenamiento ----------
 modelo:
+  fusion_referencias_clasificador: true  # foto y voz también llegan a la cabeza de cuatro clases
   dim: 256
   tam_rostro: 96
   capas_temporales: 2

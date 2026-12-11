@@ -117,14 +117,15 @@ URL_SFACE = "https://github.com/opencv/opencv_zoo/raw/main/models/face_recogniti
 
 
 class Rostros:
-    """Detector YuNet + reconocedor SFace (los mismos del pipeline de recopilación)."""
+    """Detector YuNet y reconocedor SFace opcional; la web usa solo detección y recorte."""
 
-    def __init__(self, carpeta_modelos: Path):
+    def __init__(self, carpeta_modelos: Path, solo_deteccion: bool = False):
         import urllib.request
         import cv2
         carpeta_modelos.mkdir(parents=True, exist_ok=True)
         rutas = {}
-        for nombre, url in (("yunet", URL_YUNET), ("sface", URL_SFACE)):
+        modelos = (("yunet", URL_YUNET),) if solo_deteccion else (("yunet", URL_YUNET), ("sface", URL_SFACE))
+        for nombre, url in modelos:
             p = carpeta_modelos / Path(url).name
             if not p.exists():
                 print(f"descargando {p.name} ...")
@@ -132,7 +133,7 @@ class Rostros:
             rutas[nombre] = str(p)
         self.cv2 = cv2
         self.det = cv2.FaceDetectorYN.create(rutas["yunet"], "", (320, 320), 0.7, 0.3, 5000)
-        self.rec = cv2.FaceRecognizerSF.create(rutas["sface"], "")
+        self.rec = None if solo_deteccion else cv2.FaceRecognizerSF.create(rutas["sface"], "")
 
     def detectar(self, img: np.ndarray) -> np.ndarray:
         h, w = img.shape[:2]
@@ -147,6 +148,8 @@ class Rostros:
         return max(caras, key=lambda c: c[2] * c[3])
 
     def embedding(self, img: np.ndarray, cara) -> np.ndarray:
+        if self.rec is None:
+            raise RuntimeError('Este detector se abrió solo para recortar imágenes.')
         alineada = self.rec.alignCrop(img, cara)
         e = self.rec.feature(alineada).flatten().astype(np.float32)
         return e / (np.linalg.norm(e) + 1e-8)

@@ -33,4 +33,9 @@ Thumbs.db
 desktop.ini
 
 reports/
+aplicacion/pesos/
+aplicacion/modelos_exportados/
+.env
+.env.*
+!.env.example
 *.antes_lab

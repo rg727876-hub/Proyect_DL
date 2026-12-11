@@ -21,6 +21,6 @@ $commit = & git -C $facefusion rev-parse HEAD
 if ($commit -ne 'decc6c9d8f8e014878624452c6e8fe208726b4ec') { throw 'La versión de FaceFusion no coincide con la usada en el experimento.' }
 & $toolPython -m pip install -r (Join-Path $project 'requirements\generacion-neuronal.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Falló la instalación de dependencias de generación.' }
-& $toolPython -m piper_tts.download_voices es_ES-davefx-medium --download-dir (Join-Path $tools 'voces')
+& $toolPython -m piper_tts.download_voices es_ES-davefx-medium es_MX-ald-medium es_ES-carlfm-x_low --download-dir (Join-Path $tools 'voces')
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo obtener la voz neuronal.' }
 Write-Output 'Entorno de generación preparado. No se cambiaron las etiquetas del dataset.'

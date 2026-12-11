@@ -1,0 +1,72 @@
+{
+  "provisional": true,
+  "dataset": "Peru_75_candidatos",
+  "split": "val",
+  "test_utilizado": false,
+  "muestras": 88,
+  "exactitud_intervenciones": 0.6136363744735718,
+  "macro_f1_intervenciones": 0.6126342415809631,
+  "clases": [
+    "base_sin_intervencion_anadida",
+    "intercambio_facial_neuronal",
+    "doblaje_neuronal",
+    "intercambio_y_doblaje_neuronales"
+  ],
+  "matriz_confusion": [
+    [
+      12,
+      10,
+      0,
+      0
+    ],
+    [
+      7,
+      15,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      13,
+      9
+    ],
+    [
+      0,
+      0,
+      8,
+      14
+    ]
+  ],
+  "f1_por_clase": [
+    0.5853658318519592,
+    0.6382978558540344,
+    0.604651153087616,
+    0.6222222447395325
+  ],
+  "seleccion_modelo": "ultimo",
+  "alcance": "Intervenciones neuronales documentadas sobre clips locales provisionales. No valida autenticidad de las bases, identidades, voces clonadas, descripción libre ni generalización a otros generadores.",
+  "incertidumbre": {
+    "metodo": "Bootstrap por ID candidato, 2000 remuestreos; descriptivo en validación, no garantía sobre población ni test",
+    "candidatos": 11,
+    "exactitud_ic95": [
+      0.5454545454545454,
+      0.6818181818181818
+    ],
+    "macro_f1_ic95": [
+      0.5430900621118012,
+      0.6734171860778448
+    ]
+  },
+  "estrategia": "desde_cero_sin_referencias",
+  "diagnostico_externo": false,
+  "finalizacion": {
+    "epocas_completadas": 50,
+    "epocas_solicitadas": 50,
+    "mejor_epoca": 23,
+    "criterio_seleccion": "perdida_total",
+    "mejor_valor": 0.15919401632113891,
+    "dispositivo": "cuda",
+    "datos_provisionales": true
+  }
+}

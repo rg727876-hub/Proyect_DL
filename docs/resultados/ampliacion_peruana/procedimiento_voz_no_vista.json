@@ -1,0 +1,33 @@
+{
+  "voz": "es_ES-carlfm-x_low",
+  "sha256_modelo": "d69677323a907cd4963f42b29c20a98b5d6bfa7f3e64df339915e4650c00d125",
+  "grupos": [
+    "v3_p004_t4XQHKhhnSM_0304.00",
+    "v3_p004_t4XQHKhhnSM_0348.00",
+    "v3_p005_KUXlMd0gfp8_0156.00",
+    "v3_p005_KUXlMd0gfp8_0352.00",
+    "v3_p020_7NqT3ruaHw8_0238.00",
+    "v3_p020_p-SR2I59Wgg_0568.00",
+    "v3_p030_5L8I00P3zkc_0362.00",
+    "v3_p030_5L8I00P3zkc_0720.00",
+    "p033_CSftEM_JRf8_0087200",
+    "p033_jfC8ACgGblc_0034200",
+    "p036_MPnykfY8Yak_0258600",
+    "p036_wV0t6UYtpzg_0040800",
+    "p037_NJztPuQoJ1Y_0033000",
+    "p037_XcuzjlSP3Kk_0035800",
+    "p058_5AYBtVApT70_0056200",
+    "p058_6ij-QkNuNvU_0230000",
+    "p067_5zLkQZM06UE_0071400",
+    "p067_nyAV7qzxkGo_0059000",
+    "p070_JTg75yekm3c_0000200",
+    "p070_JTg75yekm3c_0019800",
+    "p080_8kJ3p7r1qCA_0413400",
+    "p080_CgCcbgBbBuo_0011000"
+  ],
+  "fallos": [],
+  "ejemplos": 88,
+  "provisional": true,
+  "test_utilizado": false,
+  "alcance": "Diagnóstico de sensibilidad a otra voz dentro de Piper sobre imágenes ya usadas en validación. No es un generador independiente ni una prueba final de generalización."
+}

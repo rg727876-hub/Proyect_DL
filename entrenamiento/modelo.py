@@ -1,5 +1,6 @@
-"""Red multimodal que redacta el informe. Todo el modelo es propio del grupo y se entrena
-desde cero; no usa ningún modelo preentrenado de terceros.
+"""Arquitectura multimodal implementada en el proyecto para redactar el informe.
+Los pesos del detector se entrenan desde cero. La detección facial del preprocesamiento
+y los generadores de variantes neuronales sí utilizan modelos externos documentados.
 
 Entrada por clip (la prepara el paso 3):
   rostro_img     [B,16,3,96,96] uint8   recortes del rostro (16 imágenes en 2 s)
@@ -129,6 +130,9 @@ class Audiovisual(nn.Module):
         super().__init__()
         d = cfg_modelo["dim"]
         self.usar_referencias = usar_referencias
+        # False mantiene la semántica de checkpoints anteriores. Los experimentos
+        # nuevos activan esta conexión explícitamente en su configuración.
+        self.fusion_referencias_clasificador = cfg_modelo.get('fusion_referencias_clasificador', False)
         self.boca = CNNPropia(d)
         self.cnn_rostro = CNNPropia(d, (32, 64, 128, 256, 256))
         self.cnn_audio = CNNAudioPropia(d, pasos=imagenes)
@@ -159,7 +163,10 @@ class Audiovisual(nn.Module):
             en_r=r.new_zeros((r.shape[0],2*r.shape[-1]+1))
             en_v=a.new_zeros((a.shape[0],2*a.shape[-1]+1))
         tokens = torch.cat([temporal, self.ref_rostro(en_r)[:, None], self.ref_voz(en_v)[:, None]], 1)  # [B,18,d]
-        return tokens, self.auxiliar(temporal.mean(1))
+        resumen = temporal.mean(1)
+        if self.usar_referencias and self.fusion_referencias_clasificador:
+            resumen = (resumen + tokens[:, -2] + tokens[:, -1]) / 3
+        return tokens, self.auxiliar(resumen)
 
     def clasificar(self, x: dict) -> torch.Tensor:
         return self.forward(x)[1]

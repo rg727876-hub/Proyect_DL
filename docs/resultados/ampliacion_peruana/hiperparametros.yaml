@@ -1,0 +1,40 @@
+ventana:
+  segundos: 2.0
+  imagenes: 16
+  sr: 16000
+modelo:
+  dim: 256
+  tam_rostro: 96
+  capas_temporales: 2
+  cabezas: 4
+  dropout: 0.1
+  peso_auxiliar: 0.2
+  max_tokens_informe: 160
+  decodificador:
+    capas: 3
+    cabezas: 4
+    dropout: 0.1
+  fusion_referencias_clasificador: true
+entrenamiento:
+  epocas: 50
+  lote: 4
+  acumulacion: 1
+  lr: 0.0005
+  factor_lr_ajuste: 0.1
+  peso_decay: 0.01
+  paciencia: 3
+  semilla: 42
+  trabajadores: 0
+  seleccion: perdida_total
+experimento:
+  dataset: Peru_75_candidatos
+  provisional: true
+  modelos_generadores:
+  - inswapper_128
+  - es_ES-davefx-medium
+  - es_MX-ald-medium
+  alcance: Intervenciones neuronales sobre bases provisionales. No prueba autenticidad
+    de las fuentes ni generalización a otros generadores. Doblaje genérico, no clonación
+    de las voces locales.
+  correccion: La cabeza de clasificación recibe el resumen temporal y ambos tokens
+    de referencia; el control anterior solo los usaba en el texto.

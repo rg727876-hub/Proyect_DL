@@ -1,0 +1,22 @@
+{
+  "fecha_utc": "2026-12-11T02:31:56.316200+00:00",
+  "provisional": true,
+  "clips": 3921,
+  "candidatos": 75,
+  "conteos_clips": {
+    "train": 2671,
+    "val": 683,
+    "test": 567
+  },
+  "conteos_candidatos": {
+    "train": 53,
+    "val": 11,
+    "test": 11
+  },
+  "referencias_tecnicas_vigentes": 75,
+  "grupos_duplicados_exactos_totales": 0,
+  "controles_tecnicos_coherentes": true,
+  "aprobaciones_humanas_importadas": 0,
+  "listo_como_dataset_validado": false,
+  "alcance": "Auditoría técnica y de IDs declarados; no demuestra que dos IDs correspondan a personas distintas ni valida autenticidad. Se mantienen exclusiones y revisión humana pendiente."
+}

@@ -1,0 +1,26 @@
+{
+  "ejemplos": {
+    "train": 404,
+    "val": 88
+  },
+  "grupos": 123,
+  "candidatos": 64,
+  "grupos_excluidos": 4,
+  "provisional": true,
+  "test_utilizado": false,
+  "conteo_por_clase": {
+    "0": 123,
+    "1": 123,
+    "2": 123,
+    "3": 123
+  },
+  "modelos": {
+    "facefusion_commit": "decc6c9d8f8e014878624452c6e8fe208726b4ec",
+    "visual": "inswapper_128",
+    "voces": [
+      "es_ES-davefx-medium",
+      "es_MX-ald-medium"
+    ],
+    "asr": "Whisper tiny"
+  }
+}

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import random
 import time
@@ -62,7 +63,7 @@ class Muestras(Dataset):
     def __getitem__(self, i):
         f = self.filas[i]
         opciones = [f"{f['clip_id']}.pt"] + self.versiones.get(f["clip_id"], [])
-        return f, torch.load(self.carpeta / random.choice(opciones), weights_only=False)
+        return f, torch.load(self.carpeta / random.choice(opciones), weights_only=True)
 
 
 def preparar_lote(tok: TokenizadorPropio, max_tokens: int):
@@ -183,6 +184,9 @@ def main() -> None:
         "lr": lr, "lr_cnn": lr_cnn, "vocabulario": len(tok), "train": len(tr), "val": len(va),
         "clases_train": conteo.astype(int).tolist(), "pesos_clase": np.round(pesos, 4).tolist(),
         "experimento":cfg.get('experimento',{}),"datos_provisionales":bool(cfg.get('experimento',{}).get('provisional')),
+        "codigo_sha256":{name:hashlib.sha256((RAIZ/name).read_text(encoding='utf-8').encode('utf-8')).hexdigest() for name in ('modelo.py','04_entrenar.py','lotes.py','comun.py')},
+        "informes_sha256":hashlib.sha256(ruta(cfg,'informes').read_bytes()).hexdigest(),
+        "entorno":{"torch":torch.__version__,"cuda_torch":torch.version.cuda,"dispositivo":disp,"gpu":torch.cuda.get_device_name(0) if disp=='cuda' else None},
         "epocas_solicitadas":epocas,"parada_anticipada":not args.sin_parada_anticipada},
         indent=2, ensure_ascii=False), encoding="utf-8")
 

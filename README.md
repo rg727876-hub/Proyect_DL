@@ -2,6 +2,26 @@
 
 Proyecto local basado en [rg727876-hub/Proyect_DL](https://github.com/rg727876-hub/Proyect_DL), con las correcciones realizadas durante la revisión. El modelo recibe video, audio y referencias personales para producir un informe en español y una clasificación auxiliar.
 
+## Demostración y entrega final
+
+La aplicación recibe un video, una fotografía y una voz de referencia. Devuelve las cuatro puntuaciones y un resumen experimental en español, con reporte descargable. La descripción visible es una plantilla de la predicción; la generación libre de texto todavía no está validada.
+
+En esta copia, con el modelo ya exportado:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements/web.txt
+.\aplicacion\iniciar.ps1
+```
+
+Abrir `http://127.0.0.1:8765`. Si la aplicación ya está ejecutándose, basta con abrir la página. La ejecución web usa CPU y no inicia otro entrenamiento en la GPU.
+
+- [Descripción técnica, datos, entradas, salidas y correspondencia con la rúbrica](docs/PROYECTO_FINAL.md).
+- [Guion y preguntas para la demostración](docs/GUION_DEMOSTRACION.md).
+- [Preparación del servidor y AWS](despliegue/README.md).
+- La ampliación del dataset y la comparación con/sin referencias guardan su estado local en `reports/PROYECTO_FINAL_ACTUAL.json`. Los resultados publicados se incorporan a `docs/resultados/ampliacion_peruana/` al terminar; no confundir una ejecución en curso con resultados completados.
+
+En otra computadora hay que clonar el repositorio, crear el entorno y disponer de una carpeta de modelo exportada. Los pesos y el dataset se entregan por separado; no están incluidos en Git. `MODELO_DIR` permite indicar la carpeta del modelo, que debe contener `modelo.pt`, `config_modelo.json`, `vocabulario.json`, `sha256.json` y el detector de recorte.
+
 ## Abrir en VS Code
 
 1. Abre **Archivo → Abrir carpeta → `C:\DEEPLEARNINGOFICIAL`**.
@@ -20,6 +40,8 @@ El entorno local incluye el PyTorch con CUDA que ya se comprobó en esta PC. La 
 | `recopilacion/` | Revisión de referencias, etiquetas, controles y exportación del dataset aprobado. |
 | `recopilacion/data/` | Clips candidatos, referencias y trazabilidad; excluidos de Git. |
 | `reports/` | Comprobaciones de esta copia y del entorno. |
+| `aplicacion/` | API, interfaz web, exportación de pesos y pruebas de inferencia. |
+| `despliegue/` | Contenedor CPU y guía de servidor; no crea recursos por sí solo. |
 | `docs/ORIGEN.txt` | Repositorio y commit usados como base. |
 
 ## Estado de los datos
@@ -44,7 +66,32 @@ Paneles y estado:
 
 ## Flujo de entrenamiento
 
-### Resultado del lote neuronal: 50 épocas
+### Experimento ampliado y clasificador corregido
+
+Se completaron dos modelos de **50 épocas** con 404 ejemplos de entrenamiento y 88 de validación, procedentes de 123 bases de 64 IDs candidatos. Se añadieron intercambios faciales y doblajes neuronales con dos voces genéricas. Los 11 IDs de test permanecen reservados.
+
+La foto y la voz ahora llegan también a la cabeza de clasificación; los checkpoints anteriores solo las incorporaban directamente al texto. La prueba de conexión y gradientes se incluye en `entrenamiento/verificar_fusion_clasificador.py`.
+
+| Checkpoint seleccionado por pérdida de validación | Exactitud | Macro-F1 |
+|---|---:|---:|
+| Con referencias | 0,6136 | 0,6057 |
+| Sin referencias | 0,6364 | 0,6291 |
+
+La diferencia de macro-F1 es −0,0234, con intervalo descriptivo pareado de aproximadamente [−0,1091; 0,0552]. **Este experimento no demuestra que las referencias mejoren el resultado.** Se conservan también las métricas de la última época y un diagnóstico con una tercera voz Piper no usada al entrenar.
+
+Consulta [las historias, curvas, matrices y controles](docs/resultados/ampliacion_peruana/README.md), el [informe en Word](docs/Informe_final_Deep_Learning.docx) y el [cuaderno de resultados](notebooks/02_resultados_y_prueba.ipynb).
+
+Los [pesos y las instrucciones de prueba](https://drive.google.com/file/d/1WTsr1jzKMGHVw5C2qD09M7XerQiyOOnn/view) se entregan por separado. Este paquete incluye los modelos con y sin referencias y la época 50 del modelo principal; no contiene medios ni tensores de entrada. Para probarlo en otra PC, sigue su `LEEME.txt` y utiliza archivos propios o autorizados.
+
+Para una ejecución nueva completa, con los datos y generadores instalados:
+
+```powershell
+.venv\Scripts\python.exe entrenamiento/ejecutar_experimento_local.py --iniciar
+```
+
+El lanzador evita iniciar otro trabajo mientras haya generación o entrenamiento en curso. La revisión humana sigue pendiente; esta ejecución no activa una base validada.
+
+### Piloto anterior: 120 ejemplos de entrenamiento y 32 de validación
 
 Se completaron 50 épocas en una RTX 5060 con 120 ejemplos de entrenamiento y 32 de validación, derivados de clips del dataset peruano. El último modelo obtuvo **68,75% de exactitud** y **0,683 de macro-F1** sobre las intervenciones añadidas. Se guardaron el modelo de la época 50 y el seleccionado por menor pérdida de validación, correspondiente a la época 30. Las curvas muestran señales de sobreajuste al final.
 
@@ -104,3 +151,9 @@ Los datos, el entorno y los pesos están excluidos de Git. El repositorio contie
 El detalle actual está en `reports/VALIDACION_DATOS.txt`. Se comprobaron los encuadres de los 3.093 clips heredados y se aplicaron 36 exclusiones técnicas. El paquete exportado incluye hashes de manifiesto, revisiones, referencias y videos; el importador rechaza archivos modificados. Pasaron 22 comprobaciones del exportador e importador, siete pruebas de calidad de referencias y cuatro de reparación vocal con archivos sintéticos. Los exportadores heredados no activan candidatos de esta ampliación como reales.
 
 Las nuevas fuentes descargadas para completar cobertura están en `recopilacion/data/raw/`. Se conservaron fuera del protocolo seis muestras de una fuente sin contexto de entrevista acreditado. El VAD detecta habla estimada, pero no certifica quién habla ni distingue siempre el canto del habla; esto se revisa antes de aceptar una muestra.
+
+## Comprobaciones de la entrega
+
+Pasaron 45 comprobaciones: 22 de importación/exportación, siete de calidad de referencias, cuatro de reparación vocal, una de independencia de la ablación, una de conexión real de referencias y diez de la aplicación con los pesos nuevos. La auditoría integral comprobó los 3.921 clips y las 75 referencias; la del lote verificó las 492 variantes y sus tensores.
+
+La aplicación se comprobó con una carga completa de video, fotografía y voz, entradas inválidas, límites de carga, autenticación opcional, limpieza temporal y comparación de los dos modelos. La imagen Docker y la publicación en AWS todavía requieren verificación en el servidor; no se crearon recursos de nube.
