@@ -228,6 +228,16 @@ CloudFront ofrece el enlace público HTTPS para que el profesor y los compañero
 
 [Enlace público de Deepfake Perú](https://d2xlrvng7jaoxb.cloudfront.net/). La clave se comparte por separado para evitar incluir una credencial en el informe o en GitHub.
 
+## Evidencias visuales del despliegue
+
+![Aplicación pública](capturas_despliegue/01_web_publica.jpg)
+
+Figura 9. Captura real de la aplicación servida mediante el enlace HTTPS de CloudFront. Se observan las tres entradas y el aviso de versión experimental. La imagen documenta la interfaz pública; no demuestra por sí sola exactitud del modelo.
+
+![EC2 y CloudFront](capturas_despliegue/02_ec2_cloudfront.png)
+
+Figura 10. Captura real de la consulta en AWS CloudShell: instancia EC2 en estado running, tipo c7i-flex.large, y distribución CloudFront en estado Deployed con redirección a HTTPS. Se recortó únicamente el área de resultados para excluir la cabecera de cuenta y pestañas ajenas al proyecto. Comprobación del 10 de diciembre de 2026.
+
 ## Cómo probar la aplicación
 
 1. Abrir el enlace público, pegar la clave en “Clave de acceso” y pulsar “Entrar”. No se necesita instalar Python ni abrir un túnel SSH en la computadora del visitante.
@@ -258,11 +268,9 @@ Los ejemplos pertenecen a validación conocida y el nombre corresponde al candid
 
 Las comprobaciones de despliegue demuestran ejecución y controles de la aplicación. Las métricas científicas proceden de las 88 muestras de validación y no de que una página responda correctamente. Los reportes y registros privados conservan la evidencia sin publicar claves ni medios del visitante.
 
-## Disponibilidad y solución de problemas
+## Disponibilidad de la sesión
 
 La cuenta permaneció en el plan gratuito activo, utilizando créditos disponibles. La sesión mantiene el apagado automático de EC2 el 11 de diciembre de 2026 a las 00:52, hora de Perú. El enlace deja de permitir análisis al apagarse el servidor. EBS y CloudFront permanecen configurados; no se presenta esta prueba como un servicio permanente.
-
-Si aparece HTTP 401, introducir de nuevo la clave. Si se rechaza un medio, comprobar que haya una sola persona visible, dos segundos completos de video con habla y referencias legibles. Si aparece un análisis en curso, esperar a que termine la solicitud anterior. Si la sesión ya se apagó, realizar la demostración local en http://127.0.0.1:8765 e indicar expresamente que se utiliza la alternativa local. Una nueva sesión AWS requiere iniciar el servidor, comprobar el origen y programar otro apagado.
 
 # Anexo A. Guion de exposición y demostración
 
